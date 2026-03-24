@@ -1,0 +1,347 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Icons } from "@/components/ui/icons";
+
+type PersonalDetails = {
+    dateOfBirth: string;
+    residentialAddress: string;
+    city: string;
+    country: string;
+    occupation: string;
+    employer: string;
+};
+
+type InvestorProfile = {
+    investmentObjective: "capital_preservation" | "balanced_growth" | "growth" | "";
+    investmentExperience: "beginner" | "intermediate" | "experienced" | "";
+    investmentRange: string;
+    liquidityNeeds: "short_term" | "medium_term" | "long_term" | "";
+    riskTolerance: "low" | "moderate" | "high" | "";
+};
+
+type Compliance = {
+    sourceOfFunds: string;
+    pepStatus: "yes" | "no" | "";
+    illegalActivity: "yes" | "no" | "";
+    riskDisclosureAccepted: boolean;
+};
+
+export default function OnboardingKycPage() {
+    const router = useRouter();
+    const [step, setStep] = useState<3 | 4 | 5 | 6 | 7 | 8>(3);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState("");
+
+    const [personal, setPersonal] = useState<PersonalDetails>({
+        dateOfBirth: "",
+        residentialAddress: "",
+        city: "",
+        country: "",
+        occupation: "",
+        employer: "",
+    });
+
+    const [files, setFiles] = useState<{
+        frontId: File | null;
+        backId: File | null;
+        selfie: File | null;
+        proofOfAddress: File | null;
+    }>({
+        frontId: null,
+        backId: null,
+        selfie: null,
+        proofOfAddress: null,
+    });
+
+    const [investor, setInvestor] = useState<InvestorProfile>({
+        investmentObjective: "",
+        investmentExperience: "",
+        investmentRange: "",
+        liquidityNeeds: "",
+        riskTolerance: "",
+    });
+
+    const [compliance, setCompliance] = useState<Compliance>({
+        sourceOfFunds: "",
+        pepStatus: "",
+        illegalActivity: "",
+        riskDisclosureAccepted: false,
+    });
+
+    useEffect(() => {
+        const run = async () => {
+            const res = await fetch("/api/user/me");
+            if (!res.ok) router.push("/login");
+        };
+        run();
+    }, [router]);
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, key: keyof typeof files) => {
+        if (e.target.files?.[0]) setFiles({ ...files, [key]: e.target.files[0] });
+    };
+
+    const next = () => setStep((s) => (Math.min(8, s + 1) as typeof step));
+    const back = () => setStep((s) => (Math.max(3, s - 1) as typeof step));
+
+    const submit = async () => {
+        setIsSubmitting(true);
+        setError("");
+        try {
+            if (!files.frontId || !files.backId || !files.selfie || !files.proofOfAddress) {
+                throw new Error("Please upload all required documents.");
+            }
+            if (!compliance.riskDisclosureAccepted) {
+                throw new Error("Risk disclosure acceptance is required.");
+            }
+
+            const data = new FormData();
+            data.append("riskTolerance", investor.riskTolerance);
+            data.append("returnExpectation", "");
+
+            data.append("personalDetails", JSON.stringify(personal));
+            data.append("investorProfile", JSON.stringify(investor));
+            data.append("compliance", JSON.stringify(compliance));
+
+            data.append("frontId", files.frontId);
+            data.append("backId", files.backId);
+            data.append("selfie", files.selfie);
+            data.append("proofOfAddress", files.proofOfAddress);
+
+            const res = await fetch("/api/onboarding/submit", { method: "POST", body: data });
+            const resp = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(resp.message || "Submission failed");
+
+            router.push("/onboarding");
+            router.refresh();
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : "Submission failed");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-qt-matte text-white flex items-center justify-center p-4">
+            <div className="w-full max-w-3xl bg-qt-dark/50 border border-white/10 rounded-lg p-10">
+                <div className="flex items-center justify-center mb-8">
+                    <Icons.logo className="h-10 text-qt-gold mr-3" />
+                    <h1 className="text-2xl font-serif tracking-widest uppercase">Onboarding & KYC</h1>
+                </div>
+
+                <div className="w-full bg-white/10 h-2 rounded-full mb-8 overflow-hidden">
+                    <div className="bg-qt-gold h-full transition-all duration-300" style={{ width: `${((step - 2) / 6) * 100}%` }} />
+                </div>
+
+                {error && (
+                    <div className="mb-6 p-4 bg-red-500/10 border border-red-500/50 rounded-md text-red-400 text-sm">
+                        {error}
+                    </div>
+                )}
+
+                {step === 3 && (
+                    <div className="space-y-6">
+                        <h2 className="text-xl font-semibold text-qt-gold">Step 3 — Personal Details</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Date of Birth</label>
+                                <input type="date" required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={personal.dateOfBirth} onChange={(e) => setPersonal({ ...personal, dateOfBirth: e.target.value })} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">City</label>
+                                <input required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={personal.city} onChange={(e) => setPersonal({ ...personal, city: e.target.value })} />
+                            </div>
+                            <div className="md:col-span-2">
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Residential Address</label>
+                                <input required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={personal.residentialAddress} onChange={(e) => setPersonal({ ...personal, residentialAddress: e.target.value })} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Country</label>
+                                <input required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={personal.country} onChange={(e) => setPersonal({ ...personal, country: e.target.value })} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Occupation</label>
+                                <input required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={personal.occupation} onChange={(e) => setPersonal({ ...personal, occupation: e.target.value })} />
+                            </div>
+                            <div className="md:col-span-2">
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Employer (optional)</label>
+                                <input className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={personal.employer} onChange={(e) => setPersonal({ ...personal, employer: e.target.value })} />
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {step === 4 && (
+                    <div className="space-y-6">
+                        <h2 className="text-xl font-semibold text-qt-gold">Step 4 — ID Upload</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label className="block text-sm font-medium text-neutral-300 mb-2">Government ID (Front)</label>
+                                <input type="file" accept="image/*" required onChange={(e) => handleFileChange(e, "frontId")} className="w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-qt-gold/10 file:text-qt-gold hover:file:bg-qt-gold/20" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-neutral-300 mb-2">Government ID (Back)</label>
+                                <input type="file" accept="image/*" required onChange={(e) => handleFileChange(e, "backId")} className="w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-qt-gold/10 file:text-qt-gold hover:file:bg-qt-gold/20" />
+                            </div>
+                            <div className="md:col-span-2">
+                                <label className="block text-sm font-medium text-neutral-300 mb-2">Selfie holding ID</label>
+                                <input type="file" accept="image/*" required onChange={(e) => handleFileChange(e, "selfie")} className="w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-qt-gold/10 file:text-qt-gold hover:file:bg-qt-gold/20" />
+                            </div>
+                        </div>
+                        <div className="p-4 bg-white/5 border border-white/10 rounded text-sm text-neutral-400">
+                            Status: Pending Verification
+                        </div>
+                    </div>
+                )}
+
+                {step === 5 && (
+                    <div className="space-y-6">
+                        <h2 className="text-xl font-semibold text-qt-gold">Step 5 — Proof of Address</h2>
+                        <p className="text-sm text-neutral-400">Upload a utility bill or bank statement from the last 3 months.</p>
+                        <input type="file" accept="image/*,application/pdf" required onChange={(e) => handleFileChange(e, "proofOfAddress")} className="w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-qt-gold/10 file:text-qt-gold hover:file:bg-qt-gold/20" />
+                    </div>
+                )}
+
+                {step === 6 && (
+                    <div className="space-y-6">
+                        <h2 className="text-xl font-semibold text-qt-gold">Step 6 — Risk & Investment Profile</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Investment Objective</label>
+                                <select required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={investor.investmentObjective} onChange={(e) => setInvestor({ ...investor, investmentObjective: e.target.value as InvestorProfile["investmentObjective"] })}>
+                                    <option value="" disabled>Select</option>
+                                    <option value="capital_preservation">Capital Preservation</option>
+                                    <option value="balanced_growth">Balanced Growth</option>
+                                    <option value="growth">Growth</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Investment Experience</label>
+                                <select required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={investor.investmentExperience} onChange={(e) => setInvestor({ ...investor, investmentExperience: e.target.value as InvestorProfile["investmentExperience"] })}>
+                                    <option value="" disabled>Select</option>
+                                    <option value="beginner">Beginner</option>
+                                    <option value="intermediate">Intermediate</option>
+                                    <option value="experienced">Experienced</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Investment Range</label>
+                                <select required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={investor.investmentRange} onChange={(e) => setInvestor({ ...investor, investmentRange: e.target.value })}>
+                                    <option value="" disabled>Select</option>
+                                    <option value="0-5000">$0 – $5,000</option>
+                                    <option value="5000-25000">$5,000 – $25,000</option>
+                                    <option value="25000-100000">$25,000 – $100,000</option>
+                                    <option value="100000+">$100,000+</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Liquidity Needs</label>
+                                <select required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={investor.liquidityNeeds} onChange={(e) => setInvestor({ ...investor, liquidityNeeds: e.target.value as InvestorProfile["liquidityNeeds"] })}>
+                                    <option value="" disabled>Select</option>
+                                    <option value="short_term">Short-term</option>
+                                    <option value="medium_term">Medium-term</option>
+                                    <option value="long_term">Long-term</option>
+                                </select>
+                            </div>
+                            <div className="md:col-span-2">
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Risk Tolerance</label>
+                                <select required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={investor.riskTolerance} onChange={(e) => setInvestor({ ...investor, riskTolerance: e.target.value as InvestorProfile["riskTolerance"] })}>
+                                    <option value="" disabled>Select</option>
+                                    <option value="low">Low</option>
+                                    <option value="moderate">Moderate</option>
+                                    <option value="high">High</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {step === 7 && (
+                    <div className="space-y-6">
+                        <h2 className="text-xl font-semibold text-qt-gold">Step 7 — Compliance Declarations</h2>
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Source of funds</label>
+                                <input required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={compliance.sourceOfFunds} onChange={(e) => setCompliance({ ...compliance, sourceOfFunds: e.target.value })} />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Politically Exposed Person (PEP)</label>
+                                    <select required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={compliance.pepStatus} onChange={(e) => setCompliance({ ...compliance, pepStatus: e.target.value as Compliance["pepStatus"] })}>
+                                        <option value="" disabled>Select</option>
+                                        <option value="no">No</option>
+                                        <option value="yes">Yes</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">Not involved in illegal activity</label>
+                                    <select required className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold" value={compliance.illegalActivity} onChange={(e) => setCompliance({ ...compliance, illegalActivity: e.target.value as Compliance["illegalActivity"] })}>
+                                        <option value="" disabled>Select</option>
+                                        <option value="no">Yes (Confirm)</option>
+                                        <option value="yes">No (Disclose)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <label className="flex items-start gap-3 text-sm text-neutral-300">
+                                <input type="checkbox" checked={compliance.riskDisclosureAccepted} onChange={(e) => setCompliance({ ...compliance, riskDisclosureAccepted: e.target.checked })} className="mt-1" />
+                                <span>I understand that all investments carry risk</span>
+                            </label>
+                        </div>
+                    </div>
+                )}
+
+                {step === 8 && (
+                    <div className="space-y-6">
+                        <h2 className="text-xl font-semibold text-qt-gold">Step 8 — Review & Submit</h2>
+                        <div className="bg-white/5 border border-white/10 rounded-lg p-6 space-y-4">
+                            <div>
+                                <p className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Personal</p>
+                                <p className="text-sm text-neutral-300">{personal.dateOfBirth} · {personal.city}, {personal.country}</p>
+                                <p className="text-sm text-neutral-400">{personal.residentialAddress}</p>
+                            </div>
+                            <div>
+                                <p className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Investor Profile</p>
+                                <p className="text-sm text-neutral-300">{investor.investmentObjective} · {investor.investmentExperience} · {investor.investmentRange}</p>
+                                <p className="text-sm text-neutral-400">{investor.liquidityNeeds} · {investor.riskTolerance}</p>
+                            </div>
+                            <div>
+                                <p className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Documents</p>
+                                <p className="text-sm text-neutral-400">
+                                    {files.frontId ? "ID Front ✓" : "ID Front ✕"} · {files.backId ? "ID Back ✓" : "ID Back ✕"} · {files.selfie ? "Selfie ✓" : "Selfie ✕"} · {files.proofOfAddress ? "Proof of Address ✓" : "Proof of Address ✕"}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            onClick={submit}
+                            disabled={isSubmitting}
+                            className="w-full h-12 text-sm font-bold tracking-widest uppercase bg-qt-gold hover:bg-qt-goldBright text-black rounded-sm transition-all duration-300 disabled:opacity-50"
+                        >
+                            {isSubmitting ? "Submitting..." : "Submit for Verification"}
+                        </button>
+                    </div>
+                )}
+
+                <div className="flex justify-between mt-10 pt-6 border-t border-white/10">
+                    <button
+                        type="button"
+                        onClick={back}
+                        disabled={step === 3 || isSubmitting}
+                        className="px-6 py-2 border border-white/20 text-neutral-300 rounded hover:bg-white/5 transition-colors disabled:opacity-50"
+                    >
+                        Back
+                    </button>
+                    <button
+                        type="button"
+                        onClick={next}
+                        disabled={step === 8 || isSubmitting}
+                        className="px-6 py-2 bg-white/10 border border-white/10 text-white rounded hover:bg-white/20 transition-colors disabled:opacity-50"
+                    >
+                        Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
