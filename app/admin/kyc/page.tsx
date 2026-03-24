@@ -6,10 +6,10 @@ import { redirect } from "next/navigation";
 import { isAdminFromCookies } from "@/lib/auth";
 
 export default async function AdminKycPage() {
-    await dbConnect();
     if (!(await isAdminFromCookies())) {
         redirect("/dashboard");
     }
+    await dbConnect();
     
     const pendingUsers = (await User.find({ onboardingStatus: "under_review" }).lean()) as unknown as Array<{
         _id: unknown;

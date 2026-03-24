@@ -7,10 +7,10 @@ import { redirect } from "next/navigation";
 import { isAdminFromCookies } from "@/lib/auth";
 
 export default async function AdminWalletsPage() {
-    await dbConnect();
     if (!(await isAdminFromCookies())) {
         redirect("/dashboard");
     }
+    await dbConnect();
 
     const wallets = (await CompanyWallet.find({}).lean()) as unknown as Array<{
         _id: unknown;
