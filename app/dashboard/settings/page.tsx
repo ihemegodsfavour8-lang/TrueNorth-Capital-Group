@@ -13,6 +13,11 @@ export default function SettingsPage() {
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
+    const showPendingActionMessage = (actionName: string) => {
+        setError("");
+        setSuccess(`${actionName} will be available in a secure update.`);
+    };
+
     useEffect(() => {
         const run = async () => {
             const res = await fetch("/api/user/me", { cache: "no-store" });
@@ -126,7 +131,11 @@ export default function SettingsPage() {
                                 <h4 className="text-white text-sm font-medium mb-1">Two-Factor Authentication (2FA)</h4>
                                 <p className="text-xs text-neutral-500">Currently configured via Authing App (Device: iPhone 14 Pro).</p>
                             </div>
-                            <button className="text-xs font-bold uppercase tracking-widest text-white border border-white/20 hover:border-white px-4 py-2 rounded-sm transition-colors block">
+                            <button
+                                type="button"
+                                onClick={() => showPendingActionMessage("2FA management")}
+                                className="text-xs font-bold uppercase tracking-widest text-white border border-white/20 hover:border-white px-4 py-2 rounded-sm transition-colors block"
+                            >
                                 Manage
                             </button>
                         </div>
@@ -136,7 +145,11 @@ export default function SettingsPage() {
                                 <h4 className="text-white text-sm font-medium mb-1">Password</h4>
                                 <p className="text-xs text-neutral-500">Last changed 42 days ago.</p>
                             </div>
-                            <button className="text-xs font-bold uppercase tracking-widest text-white border border-white/20 hover:border-white px-4 py-2 rounded-sm transition-colors block">
+                            <button
+                                type="button"
+                                onClick={() => showPendingActionMessage("Password update")}
+                                className="text-xs font-bold uppercase tracking-widest text-white border border-white/20 hover:border-white px-4 py-2 rounded-sm transition-colors block"
+                            >
                                 Update
                             </button>
                         </div>
@@ -146,7 +159,13 @@ export default function SettingsPage() {
                     <div className="bg-qt-dark border border-white/5 rounded-sm shadow-soft overflow-hidden">
                         <div className="p-6 border-b border-white/5 flex items-center justify-between">
                             <h3 className="text-sm font-bold uppercase tracking-widest text-qt-gold">Recent Activity & Sessions</h3>
-                            <button className="text-xs text-neutral-500 hover:text-white uppercase tracking-widest font-bold">Terminate All Other Sessions</button>
+                            <button
+                                type="button"
+                                onClick={() => showPendingActionMessage("Session termination")}
+                                className="text-xs text-neutral-500 hover:text-white uppercase tracking-widest font-bold"
+                            >
+                                Terminate All Other Sessions
+                            </button>
                         </div>
 
                         <div className="flex flex-col">
@@ -202,14 +221,18 @@ export default function SettingsPage() {
                     </div>
 
                     {/* Disclosures Hub */}
-                    <div className="bg-qt-dark border border-white/5 rounded-sm p-6 shadow-soft hover:border-white/10 transition-colors cursor-pointer group">
+                    <button
+                        type="button"
+                        onClick={() => showPendingActionMessage("Legal document hub")}
+                        className="w-full text-left bg-qt-dark border border-white/5 rounded-sm p-6 shadow-soft hover:border-white/10 transition-colors cursor-pointer group"
+                    >
                         <div className="flex items-center gap-4 mb-2">
                             <Icons.fileText className="w-5 h-5 text-qt-gold" />
                             <h4 className="text-sm font-bold uppercase tracking-widest text-white">Legal Documents</h4>
                         </div>
                         <p className="text-xs text-neutral-400 leading-relaxed mb-4">Access client agreements, multi-jurisdictional disclosures, and ADV forms.</p>
                         <span className="text-xs text-qt-gold uppercase tracking-widest font-bold group-hover:text-white transition-colors">Access Hub &rarr;</span>
-                    </div>
+                    </button>
                 </div>
             </div>
 

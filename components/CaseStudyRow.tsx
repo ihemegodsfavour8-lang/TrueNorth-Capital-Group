@@ -1,4 +1,5 @@
 import { ArrowUpRight, Eye, MousePointerClick } from "lucide-react";
+import Image from "next/image";
 
 interface CaseStudyRowProps {
   name: string;
@@ -19,7 +20,14 @@ export default function CaseStudyRow({
     <div className="bg-[#f7f7f7] hover:bg-[#efefef] transition-colors flex items-center gap-4 h-[72px] px-4 rounded-xl cursor-default group">
       <div className="flex items-center gap-3 flex-1 min-w-0">
         {logoUrl ? (
-          <img src={logoUrl} alt={name} className="w-10 h-10 rounded-full object-cover opacity-50 grayscale group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
+          <Image
+            src={logoUrl}
+            alt={name}
+            width={40}
+            height={40}
+            unoptimized
+            className="w-10 h-10 rounded-full object-cover opacity-50 grayscale group-hover:grayscale-0 group-hover:opacity-100 transition-all"
+          />
         ) : (
           <div className="w-10 h-10 rounded-full bg-[#e0e0e0] flex items-center justify-center font-semibold text-sm text-[#1e1e1e]/40">
             {name.charAt(0)}

@@ -2,32 +2,17 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
+import { sendMail } from "@/lib/mailer";
 
 async function sendOtpEmail(params: { to: string; code: string; name?: string | null }) {
-    const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.EMAIL_FROM;
-
-    if (!apiKey || !from) {
-        console.log(`[EMAIL MOCK] Login OTP to ${params.to}: ${params.code}`);
-        return;
-    }
-
     const greeting = params.name ? `Hi ${params.name},` : "Hi,";
     const subject = "Your login verification code";
     const text = `${greeting}\n\nYour verification code is: ${params.code}\n\nThis code expires in 10 minutes.\n`;
 
-    await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-            from,
-            to: params.to,
-            subject,
-            text,
-        }),
+    await sendMail({
+        to: params.to,
+        subject,
+        text,
     });
 }
 

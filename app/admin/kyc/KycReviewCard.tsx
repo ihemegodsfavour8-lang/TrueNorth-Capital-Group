@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useTransition } from "react";
 import { reviewKyc } from "./actions";
 
@@ -170,19 +171,43 @@ export function KycReviewCard({ user }: { user: KycUser }) {
                 <div className="space-y-2">
                     <p className="text-sm text-neutral-400 font-medium">ID Front</p>
                     <div className="aspect-video bg-black/50 rounded overflow-hidden relative border border-white/5">
-                        <img src={user.kycDocuments?.frontIdUrl} alt="ID Front" className="object-cover w-full h-full" />
+                        {user.kycDocuments?.frontIdUrl ? (
+                            <Image
+                                src={user.kycDocuments.frontIdUrl}
+                                alt="ID Front"
+                                fill
+                                unoptimized
+                                className="object-cover"
+                            />
+                        ) : null}
                     </div>
                 </div>
                 <div className="space-y-2">
                     <p className="text-sm text-neutral-400 font-medium">ID Back</p>
                     <div className="aspect-video bg-black/50 rounded overflow-hidden relative border border-white/5">
-                        <img src={user.kycDocuments?.backIdUrl} alt="ID Back" className="object-cover w-full h-full" />
+                        {user.kycDocuments?.backIdUrl ? (
+                            <Image
+                                src={user.kycDocuments.backIdUrl}
+                                alt="ID Back"
+                                fill
+                                unoptimized
+                                className="object-cover"
+                            />
+                        ) : null}
                     </div>
                 </div>
                 <div className="space-y-2 sm:col-span-2">
                     <p className="text-sm text-neutral-400 font-medium">Selfie with ID</p>
                     <div className="aspect-video sm:aspect-[21/9] bg-black/50 rounded overflow-hidden relative border border-white/5 flex items-center justify-center">
-                        <img src={user.kycDocuments?.selfieUrl} alt="Selfie" className="object-contain max-h-full" />
+                        {user.kycDocuments?.selfieUrl ? (
+                            <Image
+                                src={user.kycDocuments.selfieUrl}
+                                alt="Selfie"
+                                fill
+                                unoptimized
+                                className="object-contain"
+                            />
+                        ) : null}
                     </div>
                 </div>
                 <div className="space-y-2 sm:col-span-2">

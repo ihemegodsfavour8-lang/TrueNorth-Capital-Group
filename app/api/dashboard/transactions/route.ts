@@ -1,10 +1,10 @@
-import { NextResponse, NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { decode } from "next-auth/jwt";
 import { cookies } from "next/headers";
 import dbConnect from "@/lib/mongodb";
 import Transaction from "@/models/Transaction";
 
-export async function GET(req: NextRequest) {
+export async function GET() {
     try {
         const cookieStore = await cookies();
         const tokenValue = 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Icons } from "@/components/ui/icons";
+import Image from "next/image";
 
 export default function TestimonialSection() {
     return (
@@ -31,9 +32,12 @@ export default function TestimonialSection() {
                                 <div className="bg-[#111] border border-white/5 text-white p-10 lg:p-12 w-full max-w-[480px] shadow-glow flex-shrink-0 relative">
                                     <div className="flex items-center gap-6 mb-8">
                                         <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-600 flex-shrink-0">
-                                            <img
+                                            <Image
                                                 src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=256&auto=format&fit=crop"
                                                 alt="Pascal C."
+                                                width={64}
+                                                height={64}
+                                                unoptimized
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -59,9 +63,12 @@ export default function TestimonialSection() {
                                 <div className="bg-[#111] border border-white/5 text-white p-10 lg:p-12 w-full max-w-[480px] shadow-glow flex-shrink-0 relative">
                                     <div className="flex items-center gap-6 mb-8">
                                         <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-600 flex-shrink-0">
-                                            <img
+                                            <Image
                                                 src="https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=256&auto=format&fit=crop"
                                                 alt="Linda M."
+                                                width={64}
+                                                height={64}
+                                                unoptimized
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>

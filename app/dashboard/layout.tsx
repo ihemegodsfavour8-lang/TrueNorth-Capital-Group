@@ -36,6 +36,7 @@ export default function DashboardLayout({
     const [isOnboardingLoading, setIsOnboardingLoading] = useState(true);
     const [profileName, setProfileName] = useState<string | null>(null);
     const [isMeLoaded, setIsMeLoaded] = useState(false);
+    const [isAdmin, setIsAdmin] = useState(false);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -89,8 +90,11 @@ export default function DashboardLayout({
                 const nextStatus = (user?.onboardingStatus || null) as typeof onboardingStatus;
                 setOnboardingStatus(nextStatus);
                 setProfileName(user?.name ? String(user.name) : null);
+                const userRole = String(user?.role || "");
+                const adminUser = userRole === "admin";
+                setIsAdmin(adminUser);
 
-                if (nextStatus && nextStatus !== "approved") {
+                if (!adminUser && nextStatus && nextStatus !== "approved") {
                     router.push("/onboarding");
                 }
             } finally {
@@ -105,10 +109,11 @@ export default function DashboardLayout({
     useEffect(() => {
         if (status !== "authenticated") return;
         if (!isMeLoaded) return;
+        if (isAdmin) return;
         if (!(profileName || session?.user?.name) && pathname !== "/dashboard/settings") {
             router.push("/dashboard/settings?completeProfile=1");
         }
-    }, [isMeLoaded, pathname, profileName, router, session?.user?.name, status]);
+    }, [isAdmin, isMeLoaded, pathname, profileName, router, session?.user?.name, status]);
 
     if (status === "loading") {
         return (
@@ -123,7 +128,7 @@ export default function DashboardLayout({
 
     if (!session) return null;
     if (isOnboardingLoading) return null;
-    if (onboardingStatus && onboardingStatus !== "approved") return null;
+    if (!isAdmin && onboardingStatus && onboardingStatus !== "approved") return null;
 
     return (
         <div className="dashboard-modern min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white font-sans flex flex-col relative overflow-hidden">

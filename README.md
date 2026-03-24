@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Quest Trade / TrustVest
 
-## Getting Started
+Production-style Next.js application with:
+- User onboarding + KYC
+- Dashboard (portfolio, capital, performance, transactions, settings)
+- Admin console (users, KYC, deposits, withdrawals, wallets, funding, portfolio, transactions)
+- SMTP email notifications (OTP + operational/admin events)
 
-First, run the development server:
+## Tech Stack
+
+- Next.js 16 (App Router + one Pages API route for NextAuth)
+- TypeScript
+- MongoDB + Mongoose
+- NextAuth credentials auth
+- Tailwind CSS
+- Nodemailer (SMTP)
+
+## Local Setup
+
+1) Install dependencies:
+
+```bash
+npm install --legacy-peer-deps
+```
+
+2) Create/update `.env.local`:
+
+```env
+MONGODB_URI=
+NEXTAUTH_SECRET=
+NEXTAUTH_URL=http://localhost:3001
+SHOW_DEV_OTP=true
+
+SMTP_HOST=
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=
+SMTP_PASS=
+EMAIL_FROM=
+
+ADMIN_EMAIL=
+ADMIN_EMAILS=
+```
+
+3) Run:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4) Verify:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment Matrix
 
-## Learn More
+- `MONGODB_URI`: required in all environments
+- `NEXTAUTH_SECRET`: required in all environments
+- `NEXTAUTH_URL`: required in all environments
+- `SMTP_*` + `EMAIL_FROM`:
+  - optional in local dev (falls back to mock logs)
+  - required in production (mailer throws if missing)
+- `ADMIN_EMAIL` or `ADMIN_EMAILS`:
+  - optional in local dev (mock logs)
+  - required in production for admin notification delivery
 
-To learn more about Next.js, take a look at the following resources:
+## Email Behavior
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Central mailer lives at `lib/mailer.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Sent emails include:
+- Login OTP
+- KYC approved and rejected emails
+- Admin notifications for:
+  - new signup
+  - new KYC submission
+  - deposit submissions
+  - withdrawal requests
 
-## Deploy on Vercel
+SMTP health test endpoint:
+- `GET /api/health/email`
+- Requires admin session
+- Optional `?to=email@domain.com` query to target a specific inbox
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Admin Workflow Summary
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `/admin/kyc`: review KYC and approve/reject
+- `/admin/deposits`: review and approve/reject deposit requests
+- `/admin/withdrawals`: approve/reject and mark withdrawal completed
+- `/admin/wallets`: manage active receiving wallets
+- `/admin/funding`: manage e-transfer details shown to users
+- `/admin/users`: user controls and account lifecycle actions
+
+## Deployment Notes (Vercel)
+
+- Configure all production env vars in Vercel project settings
+- Never store real SMTP credentials in source files or shared logs
+- Rotate SMTP credentials if they were exposed
+- Ensure `ADMIN_EMAIL`/`ADMIN_EMAILS` are real operational inboxes
+
+## UX Routing Notes
+
+- Canonical capital/deposit flow: `/dashboard/capital`
+- `/dashboard/deposit` now redirects to `/dashboard/capital`

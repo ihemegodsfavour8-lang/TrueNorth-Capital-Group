@@ -1,7 +1,5 @@
 "use client";
 
-import { Icons } from "@/components/ui/icons";
-
 const faqs = [
     {
         question: "When did Questrade start?",

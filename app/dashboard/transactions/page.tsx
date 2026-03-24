@@ -30,7 +30,7 @@ export default function TransactionsPage() {
                     const errData = await res.json();
                     setError(errData.message || "Failed to fetch transactions");
                 }
-            } catch (err) {
+            } catch {
                 setError("An error occurred while fetching transaction history");
             } finally {
                 setIsLoading(false);

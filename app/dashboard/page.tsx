@@ -33,7 +33,7 @@ export default function DashboardOverviewPage() {
                     const errData = await res.json();
                     setError(errData.message || "Failed to fetch portfolio data");
                 }
-            } catch (err) {
+            } catch {
                 setError("An error occurred while fetching dashboard data");
             } finally {
                 setIsLoading(false);
