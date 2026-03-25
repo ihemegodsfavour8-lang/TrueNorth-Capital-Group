@@ -8,7 +8,7 @@ export default async function AdminHomePage() {
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-8 relative overflow-hidden">
+        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8 relative overflow-hidden">
             <div className="pointer-events-none absolute -top-44 -left-44 w-[560px] h-[560px] bg-qt-goldBright/20 rounded-full blur-[120px]" />
             <div className="pointer-events-none absolute -top-60 -right-60 w-[760px] h-[760px] bg-white/10 rounded-full blur-[140px]" />
             <h1 className="text-3xl font-serif text-qt-gold mb-8 uppercase tracking-widest">Admin Console</h1>

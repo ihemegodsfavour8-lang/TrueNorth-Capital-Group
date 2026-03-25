@@ -61,8 +61,8 @@ export default async function AdminTransactionsPage() {
         );
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-8">
-            <div className="flex items-end justify-between mb-8">
+        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-8">
                 <div>
                     <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">Transaction Management</h1>
                     <p className="text-sm text-neutral-400 mt-2">Review ledger and create admin adjustments.</p>

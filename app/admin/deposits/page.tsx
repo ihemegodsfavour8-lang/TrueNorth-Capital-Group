@@ -5,6 +5,8 @@ import { isAdminFromCookies } from "@/lib/auth";
 import Deposit from "@/models/Deposit";
 import User from "@/models/User";
 import { approveDeposit, rejectDeposit } from "./actions";
+import { FormSubmitButton } from "@/components/ui/form-submit-button";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 
 export default async function AdminDepositsPage() {
     if (!(await isAdminFromCookies())) {
@@ -41,12 +43,13 @@ export default async function AdminDepositsPage() {
     const formatCurrency = (val: number) =>
         new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(val);
 
-    const pending = deposits.filter((d) => d.status === "pending_admin");
-    const others = deposits.filter((d) => d.status !== "pending_admin");
+    const pending = deposits.filter((d) => d.status === "pending_admin" || d.status === "pending");
+    const others = deposits.filter((d) => d.status !== "pending_admin" && d.status !== "pending");
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-8">
-            <div className="flex items-center justify-between mb-8">
+        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
+            <AutoRefresh everyMs={12000} />
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
                 <div>
                     <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">Deposits</h1>
                     <p className="text-sm text-neutral-400 mt-2">Approve deposits before crediting balances.</p>
@@ -72,7 +75,7 @@ export default async function AdminDepositsPage() {
                 {pending.map((d) => {
                     const uid = String(d.userId);
                     const u = userById.get(uid);
-                    const isPending = d.status === "pending_admin";
+                    const isPending = d.status === "pending_admin" || d.status === "pending";
                     const identifier = d.txHash || d.referenceId || String(d._id);
                     return (
                         <div key={String(d._id)} className="bg-black/20 border border-white/10 rounded-lg p-6">
@@ -119,12 +122,11 @@ export default async function AdminDepositsPage() {
                                                     await approveDeposit(String(d._id));
                                                 }}
                                             >
-                                                <button
-                                                    type="submit"
+                                                <FormSubmitButton
+                                                    label="Approve"
+                                                    pendingLabel="Approving..."
                                                     className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-4 py-3 rounded-sm transition-colors"
-                                                >
-                                                    Approve
-                                                </button>
+                                                />
                                             </form>
                                             <form
                                                 action={async () => {
@@ -132,12 +134,11 @@ export default async function AdminDepositsPage() {
                                                     await rejectDeposit(String(d._id));
                                                 }}
                                             >
-                                                <button
-                                                    type="submit"
+                                                <FormSubmitButton
+                                                    label="Reject"
+                                                    pendingLabel="Rejecting..."
                                                     className="bg-red-500/10 border border-red-500/30 text-red-400 font-bold text-xs tracking-widest uppercase px-4 py-3 rounded-sm hover:bg-red-500/20 transition-colors"
-                                                >
-                                                    Reject
-                                                </button>
+                                                />
                                             </form>
                                         </div>
                                     ) : (

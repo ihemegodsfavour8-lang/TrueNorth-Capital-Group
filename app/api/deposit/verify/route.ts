@@ -222,7 +222,8 @@ export async function POST(req: NextRequest) {
 
         await dbConnect();
         const userId = decoded.id;
-        const { asset, network, txHash } = await req.json();
+        const { asset, network, txHash, amountUsd: claimedAmountUsdRaw } = await req.json();
+        const claimedAmountUsd = Number(claimedAmountUsdRaw);
 
         if (!asset || !network || !txHash) {
             return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
@@ -245,59 +246,77 @@ export async function POST(req: NextRequest) {
 
         const networkLower = String(network).toLowerCase();
 
-        let amountAsset = 0;
-        let confirmations = 0;
-        if (asset === "BTC" || networkLower.includes("bitcoin") || networkLower.includes("btc")) {
-            const verified = await verifyBtcDeposit({
-                txHash,
-                destinationAddress: companyWallet.address,
-            });
-            amountAsset = verified.amountAsset;
-            confirmations = verified.confirmations;
-        } else if (asset === "USDT" && (networkLower.includes("trc20") || networkLower.includes("tron"))) {
-            const verified = await verifyTronUsdtDeposit({
-                txHash,
-                destinationAddress: companyWallet.address,
-            });
-            amountAsset = verified.amountAsset;
-            confirmations = verified.confirmations;
-        } else if (networkLower.includes("eth") || networkLower.includes("erc20")) {
-            const verified = await verifyEvmDeposit({
-                asset: asset as "ETH" | "USDT",
-                network,
-                txHash,
-                destinationAddress: companyWallet.address,
-            });
-            amountAsset = verified.amountAsset;
-            confirmations = verified.confirmations;
-        } else {
-            return NextResponse.json(
-                { message: "Verification provider not configured for this network" },
-                { status: 501 }
-            );
-        }
-
         const requiredConfirmations =
             asset === "BTC"
                 ? Number(process.env.BTC_MIN_CONFIRMATIONS || 1)
                 : Number(process.env.ETH_MIN_CONFIRMATIONS || 1);
 
-        const assetPriceUsd = await getAssetPriceUsd(asset as "BTC" | "ETH" | "USDT");
-        const amountUsd = amountAsset * assetPriceUsd;
+        let amountAsset = 0;
+        let confirmations = 0;
+        let assetPriceUsd: number | undefined;
+        let amountUsd = Number.isFinite(claimedAmountUsd) && claimedAmountUsd > 0 ? claimedAmountUsd : 0;
+        let verificationError: string | null = null;
 
-        // 4. Record the verified deposit
+        try {
+            if (asset === "BTC" || networkLower.includes("bitcoin") || networkLower.includes("btc")) {
+                const verified = await verifyBtcDeposit({
+                    txHash,
+                    destinationAddress: companyWallet.address,
+                });
+                amountAsset = verified.amountAsset;
+                confirmations = verified.confirmations;
+            } else if (asset === "USDT" && (networkLower.includes("trc20") || networkLower.includes("tron"))) {
+                const verified = await verifyTronUsdtDeposit({
+                    txHash,
+                    destinationAddress: companyWallet.address,
+                });
+                amountAsset = verified.amountAsset;
+                confirmations = verified.confirmations;
+            } else if (networkLower.includes("eth") || networkLower.includes("erc20")) {
+                const verified = await verifyEvmDeposit({
+                    asset: asset as "ETH" | "USDT",
+                    network,
+                    txHash,
+                    destinationAddress: companyWallet.address,
+                });
+                amountAsset = verified.amountAsset;
+                confirmations = verified.confirmations;
+            } else {
+                throw new Error("Verification provider not configured for this network");
+            }
+
+            assetPriceUsd = await getAssetPriceUsd(asset as "BTC" | "ETH" | "USDT");
+            amountUsd = amountAsset * assetPriceUsd;
+        } catch (err: unknown) {
+            verificationError = err instanceof Error ? err.message : "Unknown verification error";
+            if (!(Number.isFinite(claimedAmountUsd) && claimedAmountUsd > 0)) {
+                return NextResponse.json(
+                    { message: "Unable to verify on-chain right now. Please re-submit with a valid amount." },
+                    { status: 502 }
+                );
+            }
+        }
+
+        const lowConfirmations = confirmations > 0 && confirmations < requiredConfirmations;
+        const reviewNote = verificationError
+            ? `Manual verification required: ${verificationError}`
+            : lowConfirmations
+                ? `Low confirmations: ${confirmations}/${requiredConfirmations}. Admin review required.`
+                : undefined;
+
         const deposit = await Deposit.create({
             userId,
             paymentMethod: "crypto",
             asset,
             network,
             amount: amountUsd,
-            amountAsset,
+            amountAsset: amountAsset || undefined,
             assetPriceUsd,
             confirmations,
             txHash,
-            status: confirmations >= requiredConfirmations ? "pending_admin" : "pending",
-            verifiedAt: confirmations >= requiredConfirmations ? new Date() : undefined,
+            status: "pending_admin",
+            note: reviewNote,
+            verifiedAt: !verificationError && confirmations >= requiredConfirmations ? new Date() : undefined,
         });
 
         const u = (await User.findById(userId).select("email name").lean()) as unknown as
@@ -305,18 +324,19 @@ export async function POST(req: NextRequest) {
             | null;
         notifyAdminEmail({
             subject: "New crypto deposit submitted",
-            text: `A user submitted a crypto deposit.\n\nName: ${String(u?.name || "—")}\nEmail: ${String(u?.email || "—")}\nUser ID: ${String(userId)}\nAmount (USD): ${String(amountUsd.toFixed(2))}\nAsset: ${String(asset)}\nNetwork: ${String(network)}\nTxHash: ${String(txHash)}\nStatus: ${String(deposit.status)}\n\nAdmin: /admin/deposits\n`,
+            text: `A user submitted a crypto deposit.\n\nName: ${String(u?.name || "—")}\nEmail: ${String(u?.email || "—")}\nUser ID: ${String(userId)}\nAmount (USD): ${String(amountUsd.toFixed(2))}\nAsset: ${String(asset)}\nNetwork: ${String(network)}\nTxHash: ${String(txHash)}\nStatus: ${String(deposit.status)}\n${reviewNote ? `Note: ${reviewNote}\n` : ""}\nAdmin: /admin/deposits\n`,
         }).catch(() => null);
 
         return NextResponse.json(
             {
-                message:
-                    confirmations >= requiredConfirmations
-                        ? "Deposit verified on-chain and submitted for admin approval."
-                        : "Deposit detected. Waiting for confirmations.",
+                message: verificationError
+                    ? "Deposit submitted for manual admin review."
+                    : lowConfirmations
+                        ? "Deposit submitted to admin. Confirmation level is low and requires review."
+                        : "Deposit verified on-chain and submitted for admin approval.",
                 deposit,
             },
-            { status: confirmations >= requiredConfirmations ? 202 : 202 }
+            { status: 202 }
         );
 
     } catch (error: unknown) {

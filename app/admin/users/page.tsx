@@ -12,6 +12,8 @@ import {
     updateUserOnboardingStatus,
     updateUserRole,
 } from "./actions";
+import { FormSubmitButton } from "@/components/ui/form-submit-button";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 
 type AdminUserRow = {
     _id: string;
@@ -78,8 +80,9 @@ export default async function AdminUsersPage() {
     }));
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-8">
-            <div className="flex items-end justify-between mb-8">
+        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
+            <AutoRefresh everyMs={15000} />
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-8">
                 <div>
                     <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">User Management</h1>
                     <p className="text-sm text-neutral-400 mt-2">Update roles, verification, and portfolio balances.</p>
@@ -126,12 +129,11 @@ export default async function AdminUsersPage() {
                                                 <option value="user">user</option>
                                                 <option value="admin">admin</option>
                                             </select>
-                                            <button
-                                                type="submit"
+                                            <FormSubmitButton
+                                                label="Save"
+                                                pendingLabel="Saving..."
                                                 className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors"
-                                            >
-                                                Save
-                                            </button>
+                                            />
                                         </div>
                                     </form>
 
@@ -156,12 +158,11 @@ export default async function AdminUsersPage() {
                                                 <option value="approved">approved</option>
                                                 <option value="rejected">rejected</option>
                                             </select>
-                                            <button
-                                                type="submit"
+                                            <FormSubmitButton
+                                                label="Save"
+                                                pendingLabel="Saving..."
                                                 className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors"
-                                            >
-                                                Save
-                                            </button>
+                                            />
                                         </div>
                                     </form>
                                 </div>
@@ -193,14 +194,13 @@ export default async function AdminUsersPage() {
                                         await setUserSuspended(u._id, !Boolean(u.suspendedAt));
                                     }}
                                 >
-                                    <button
-                                        type="submit"
+                                    <FormSubmitButton
+                                        label={u.suspendedAt ? "Unsuspend" : "Suspend"}
+                                        pendingLabel="Updating..."
                                         className={`text-xs font-bold uppercase tracking-widest transition-colors ${
                                             u.suspendedAt ? "text-green-400 hover:text-white" : "text-red-400 hover:text-white"
                                         }`}
-                                    >
-                                        {u.suspendedAt ? "Unsuspend" : "Suspend"}
-                                    </button>
+                                    />
                                 </form>
 
                                 <details className="text-left">
@@ -259,12 +259,11 @@ export default async function AdminUsersPage() {
                                                             />
                                                         </div>
                                                     </div>
-                                                    <button
-                                                        type="submit"
+                                                    <FormSubmitButton
+                                                        label="Save Balances"
+                                                        pendingLabel="Saving..."
                                                         className="w-full bg-qt-gold text-black py-2 rounded font-bold uppercase tracking-widest hover:bg-yellow-500 transition-colors"
-                                                    >
-                                                        Save Balances
-                                                    </button>
+                                                    />
                                                 </form>
 
                                                 <div className="h-px bg-white/10 my-4"></div>
@@ -296,12 +295,11 @@ export default async function AdminUsersPage() {
                                                             />
                                                         </div>
                                                     </div>
-                                                    <button
-                                                        type="submit"
+                                                    <FormSubmitButton
+                                                        label="Create Adjustment Transaction"
+                                                        pendingLabel="Creating..."
                                                         className="w-full border border-white/10 text-white py-2 rounded font-bold uppercase tracking-widest hover:border-qt-gold hover:text-qt-gold transition-colors"
-                                                    >
-                                                        Create Adjustment Transaction
-                                                    </button>
+                                                    />
                                                 </form>
 
                                                 <div className="h-px bg-white/10 my-4"></div>
@@ -322,12 +320,11 @@ export default async function AdminUsersPage() {
                                                         placeholder='Type "DELETE" to confirm'
                                                         className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-red-500"
                                                     />
-                                                    <button
-                                                        type="submit"
+                                                    <FormSubmitButton
+                                                        label="Delete User"
+                                                        pendingLabel="Deleting..."
                                                         className="w-full bg-red-500/10 border border-red-500/30 text-red-400 py-2 rounded font-bold uppercase tracking-widest hover:bg-red-500/20 transition-colors"
-                                                    >
-                                                        Delete User
-                                                    </button>
+                                                    />
                                                 </form>
                                     </div>
                                 </details>

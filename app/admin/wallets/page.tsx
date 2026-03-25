@@ -1,7 +1,7 @@
 import dbConnect from "@/lib/mongodb";
 import CompanyWallet from "@/models/CompanyWallet";
 import { addWallet, deleteWallet, toggleWalletStatus } from "./actions";
-import { Icons } from "@/components/ui/icons";
+import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdminFromCookies } from "@/lib/auth";
@@ -21,8 +21,8 @@ export default async function AdminWalletsPage() {
     }>;
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-8">
-            <div className="flex justify-between items-center mb-8">
+        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-8">
                 <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">Manage Deposit Wallets</h1>
                 <Link href="/admin" className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors">
                     Back
@@ -48,9 +48,11 @@ export default async function AdminWalletsPage() {
                         <label className="block text-sm text-neutral-400 mb-1">Wallet Address</label>
                         <div className="flex gap-2">
                             <input type="text" name="address" placeholder="Enter wallet address" required className="flex-1 bg-white/5 border border-white/10 rounded px-4 py-2 text-white outline-none focus:border-qt-gold font-mono text-sm" />
-                            <button type="submit" className="bg-qt-gold text-black px-6 py-2 rounded font-semibold hover:bg-yellow-500 transition-colors">
-                                Add
-                            </button>
+                            <FormSubmitButton
+                                label="Add"
+                                pendingLabel="Adding..."
+                                className="bg-qt-gold text-black px-6 py-2 rounded font-semibold hover:bg-yellow-500 transition-colors"
+                            />
                         </div>
                     </div>
                 </form>
@@ -75,9 +77,11 @@ export default async function AdminWalletsPage() {
                                         <p className="text-sm text-neutral-400 uppercase tracking-wider">{wallet.network}</p>
                                     </div>
                                     <form action={deleteWallet.bind(null, String(wallet._id))}>
-                                        <button type="submit" className="text-neutral-500 hover:text-red-400 transition-colors" title="Delete Wallet">
-                                            <Icons.trash className="w-5 h-5" />
-                                        </button>
+                                        <FormSubmitButton
+                                            label="Delete"
+                                            pendingLabel="Deleting..."
+                                            className="text-neutral-500 hover:text-red-400 transition-colors text-xs font-bold uppercase tracking-widest"
+                                        />
                                     </form>
                                 </div>
                                 <div className="bg-black/30 p-3 rounded border border-white/5 font-mono text-xs text-neutral-300 break-all mb-4">
@@ -85,9 +89,11 @@ export default async function AdminWalletsPage() {
                                 </div>
                                 
                                 <form action={toggleWalletStatus.bind(null, String(wallet._id), !wallet.isActive)}>
-                                    <button type="submit" className={`w-full py-2 rounded text-sm font-semibold transition-colors ${wallet.isActive ? 'bg-white/10 hover:bg-white/20 text-white' : 'bg-qt-gold hover:bg-yellow-500 text-black'}`}>
-                                        {wallet.isActive ? 'Deactivate' : 'Activate'}
-                                    </button>
+                                    <FormSubmitButton
+                                        label={wallet.isActive ? "Deactivate" : "Activate"}
+                                        pendingLabel="Updating..."
+                                        className={`w-full py-2 rounded text-sm font-semibold transition-colors ${wallet.isActive ? 'bg-white/10 hover:bg-white/20 text-white' : 'bg-qt-gold hover:bg-yellow-500 text-black'}`}
+                                    />
                                 </form>
                             </div>
                         ))}

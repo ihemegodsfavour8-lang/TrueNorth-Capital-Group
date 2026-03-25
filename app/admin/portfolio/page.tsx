@@ -5,6 +5,7 @@ import { isAdminFromCookies } from "@/lib/auth";
 import User from "@/models/User";
 import Portfolio from "@/models/Portfolio";
 import { addManagerUpdate, setAllocations, setManagerMeta } from "./actions";
+import { FormSubmitButton } from "@/components/ui/form-submit-button";
 
 export default async function AdminPortfolioPage() {
     if (!(await isAdminFromCookies())) {
@@ -32,8 +33,8 @@ export default async function AdminPortfolioPage() {
     for (const p of portfolios) portfolioByUserId.set(String(p.userId), p);
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-8">
-            <div className="flex items-center justify-between mb-8">
+        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
                 <div>
                     <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">Allocations & Updates</h1>
                     <p className="text-sm text-neutral-400 mt-2">Manage asset allocation and manager messages per user.</p>
@@ -103,12 +104,11 @@ export default async function AdminPortfolioPage() {
                                                         className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white text-sm outline-none focus:border-qt-gold"
                                                     />
                                                 </div>
-                                                <button
-                                                    type="submit"
+                                                <FormSubmitButton
+                                                    label="Save Manager Meta"
+                                                    pendingLabel="Saving..."
                                                     className="md:col-span-3 bg-qt-gold text-black py-2 rounded font-bold uppercase tracking-widest hover:bg-yellow-500 transition-colors"
-                                                >
-                                                    Save Manager Meta
-                                                </button>
+                                                />
                                             </form>
 
                                             <div className="h-px bg-white/10"></div>
@@ -142,12 +142,11 @@ export default async function AdminPortfolioPage() {
                                                         />
                                                     </div>
                                                 </div>
-                                                <button
-                                                    type="submit"
+                                                <FormSubmitButton
+                                                    label="Post Manager Update"
+                                                    pendingLabel="Posting..."
                                                     className="w-full border border-white/10 text-white py-2 rounded font-bold uppercase tracking-widest hover:border-qt-gold hover:text-qt-gold transition-colors"
-                                                >
-                                                    Post Manager Update
-                                                </button>
+                                                />
                                             </form>
                                         </div>
                                     </details>
@@ -176,12 +175,11 @@ export default async function AdminPortfolioPage() {
                                                     rows={10}
                                                     className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-xs outline-none focus:border-qt-gold"
                                                 />
-                                                <button
-                                                    type="submit"
+                                                <FormSubmitButton
+                                                    label="Save Allocations"
+                                                    pendingLabel="Saving..."
                                                     className="w-full bg-qt-gold text-black py-2 rounded font-bold uppercase tracking-widest hover:bg-yellow-500 transition-colors"
-                                                >
-                                                    Save Allocations
-                                                </button>
+                                                />
                                             </form>
                                         </div>
                                     </details>

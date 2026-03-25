@@ -6,6 +6,8 @@ import { isAdminFromCookies } from "@/lib/auth";
 import Deposit from "@/models/Deposit";
 import Portfolio from "@/models/Portfolio";
 import Transaction from "@/models/Transaction";
+import User from "@/models/User";
+import { notifyUserDepositStatus } from "@/lib/notificationService";
 
 export async function approveDeposit(depositId: string) {
     if (!(await isAdminFromCookies())) return;
@@ -13,18 +15,20 @@ export async function approveDeposit(depositId: string) {
 
     const deposit = await Deposit.findById(depositId);
     if (!deposit) return;
-    if (deposit.status !== "pending_admin") return;
+    if (!["pending_admin", "pending"].includes(String(deposit.status))) return;
 
     const amountUsd = Number(deposit.amount || 0);
     const userId = String(deposit.userId);
 
     const portfolio = await Portfolio.findOne({ userId });
+    let updatedBalance = amountUsd;
     if (portfolio) {
         portfolio.totalValue += amountUsd;
         portfolio.investedCapital += amountUsd;
         portfolio.unrealizedGain = portfolio.totalValue - portfolio.investedCapital;
         portfolio.lastUpdated = new Date();
         await portfolio.save();
+        updatedBalance = Number(portfolio.totalValue || 0);
     } else {
         await Portfolio.create({
             userId,
@@ -49,6 +53,18 @@ export async function approveDeposit(depositId: string) {
     deposit.status = "approved";
     await deposit.save();
 
+    const user = (await User.findById(userId).select("email name").lean()) as unknown as
+        | { email?: string; name?: string }
+        | null;
+    if (user?.email) {
+        notifyUserDepositStatus({
+            user: { email: String(user.email), name: user.name },
+            amountUsd,
+            status: "approved",
+            balanceUsd: updatedBalance,
+        }).catch(() => null);
+    }
+
     revalidatePath("/admin/deposits");
     revalidatePath("/admin/transactions");
     revalidatePath("/dashboard");
@@ -60,10 +76,21 @@ export async function rejectDeposit(depositId: string) {
 
     const deposit = await Deposit.findById(depositId);
     if (!deposit) return;
-    if (deposit.status !== "pending_admin") return;
+    if (!["pending_admin", "pending"].includes(String(deposit.status))) return;
 
     deposit.status = "rejected";
     await deposit.save();
+
+    const user = (await User.findById(String(deposit.userId)).select("email name").lean()) as unknown as
+        | { email?: string; name?: string }
+        | null;
+    if (user?.email) {
+        notifyUserDepositStatus({
+            user: { email: String(user.email), name: user.name },
+            amountUsd: Number(deposit.amount || 0),
+            status: "rejected",
+        }).catch(() => null);
+    }
 
     revalidatePath("/admin/deposits");
 }

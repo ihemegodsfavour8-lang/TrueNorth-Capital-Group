@@ -5,6 +5,8 @@ import { isAdminFromCookies } from "@/lib/auth";
 import FundRequest from "@/models/FundRequest";
 import User from "@/models/User";
 import { approveWithdrawal, completeWithdrawal, rejectWithdrawal } from "./actions";
+import { FormSubmitButton } from "@/components/ui/form-submit-button";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 
 export default async function AdminWithdrawalsPage() {
     if (!(await isAdminFromCookies())) {
@@ -39,8 +41,9 @@ export default async function AdminWithdrawalsPage() {
     const others = requests.filter((r) => r.status !== "pending");
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-8">
-            <div className="flex items-center justify-between mb-8">
+        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
+            <AutoRefresh everyMs={12000} />
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
                 <div>
                     <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">Withdrawals</h1>
                     <p className="text-sm text-neutral-400 mt-2">Review withdrawal requests and update status.</p>
@@ -95,12 +98,11 @@ export default async function AdminWithdrawalsPage() {
                                                 await approveWithdrawal(String(r._id));
                                             }}
                                         >
-                                            <button
-                                                type="submit"
+                                            <FormSubmitButton
+                                                label="Approve"
+                                                pendingLabel="Approving..."
                                                 className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-4 py-3 rounded-sm transition-colors"
-                                            >
-                                                Approve
-                                            </button>
+                                            />
                                         </form>
                                         <form
                                             action={async () => {
@@ -108,12 +110,11 @@ export default async function AdminWithdrawalsPage() {
                                                 await rejectWithdrawal(String(r._id));
                                             }}
                                         >
-                                            <button
-                                                type="submit"
+                                            <FormSubmitButton
+                                                label="Reject"
+                                                pendingLabel="Rejecting..."
                                                 className="bg-red-500/10 border border-red-500/30 text-red-400 font-bold text-xs tracking-widest uppercase px-4 py-3 rounded-sm hover:bg-red-500/20 transition-colors"
-                                            >
-                                                Reject
-                                            </button>
+                                            />
                                         </form>
                                     </div>
                                 </div>
@@ -159,12 +160,11 @@ export default async function AdminWithdrawalsPage() {
                                                 await completeWithdrawal(String(r._id));
                                             }}
                                         >
-                                            <button
-                                                type="submit"
+                                            <FormSubmitButton
+                                                label="Mark Completed"
+                                                pendingLabel="Completing..."
                                                 className="bg-white/10 border border-white/10 text-white font-bold text-xs tracking-widest uppercase px-4 py-3 rounded-sm hover:bg-white/20 transition-colors"
-                                            >
-                                                Mark Completed
-                                            </button>
+                                            />
                                         </form>
                                     ) : (
                                         <div className="text-xs text-neutral-500 uppercase tracking-widest font-bold">
@@ -184,4 +184,3 @@ export default async function AdminWithdrawalsPage() {
         </div>
     );
 }
-

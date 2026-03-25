@@ -4,6 +4,7 @@ import { KycReviewCard } from "./KycReviewCard";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdminFromCookies } from "@/lib/auth";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 
 export default async function AdminKycPage() {
     if (!(await isAdminFromCookies())) {
@@ -23,8 +24,9 @@ export default async function AdminKycPage() {
     }>;
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-8">
-            <div className="flex items-center justify-between mb-8">
+        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
+            <AutoRefresh everyMs={12000} />
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
                 <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">KYC Review Dashboard</h1>
                 <Link href="/admin" className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors">
                     Back

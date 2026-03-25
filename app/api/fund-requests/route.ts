@@ -4,7 +4,7 @@ import FundRequest from "@/models/FundRequest";
 import { getAuthUserIdFromCookies } from "@/lib/auth";
 import crypto from "crypto";
 import User from "@/models/User";
-import { notifyAdminEmail } from "@/lib/adminNotify";
+import { notifyAdminEvent, notifyUserWithdrawalStatus } from "@/lib/notificationService";
 
 export async function GET() {
     const userId = await getAuthUserIdFromCookies();
@@ -48,10 +48,17 @@ export async function POST(req: Request) {
         const u = (await User.findById(userId).select("email name").lean()) as unknown as
             | { email?: string; name?: string }
             | null;
-        notifyAdminEmail({
-            subject: "New withdrawal request",
-            text: `A user submitted a withdrawal request.\n\nName: ${String(u?.name || "—")}\nEmail: ${String(u?.email || "—")}\nUser ID: ${String(userId)}\nAmount (USD): ${String(amountUsd)}\nReference: ${referenceId}\n\nAdmin: /admin/withdrawals\n`,
-        }).catch(() => null);
+        notifyAdminEvent(
+            "New withdrawal request",
+            `A user submitted a withdrawal request.\n\nName: ${String(u?.name || "—")}\nEmail: ${String(u?.email || "—")}\nUser ID: ${String(userId)}\nAmount (USD): ${String(amountUsd)}\nReference: ${referenceId}\n\nAdmin: /admin/withdrawals\n`
+        ).catch(() => null);
+        if (u?.email) {
+            notifyUserWithdrawalStatus({
+                user: { email: String(u.email), name: u.name },
+                amountUsd,
+                status: "submitted",
+            }).catch(() => null);
+        }
     }
 
     return NextResponse.json(created, { status: 201 });

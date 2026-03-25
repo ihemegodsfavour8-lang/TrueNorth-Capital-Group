@@ -11,6 +11,7 @@ import Deposit from "@/models/Deposit";
 import FundRequest from "@/models/FundRequest";
 import Holding from "@/models/Holding";
 import KycDocument from "@/models/KycDocument";
+import { notifyUserAccountDeleted, notifyUserAccountSuspension } from "@/lib/notificationService";
 
 export async function updateUserRole(userId: string, role: "user" | "admin") {
     if (!(await isAdminFromCookies())) return;
@@ -100,7 +101,19 @@ export async function createAdminAdjustment(params: { userId: string; amountUsd:
 export async function setUserSuspended(userId: string, suspended: boolean) {
     if (!(await isAdminFromCookies())) return;
     await dbConnect();
-    await User.findByIdAndUpdate(userId, { suspendedAt: suspended ? new Date() : null });
+    const user = (await User.findByIdAndUpdate(
+        userId,
+        { suspendedAt: suspended ? new Date() : null },
+        { new: true }
+    )
+        .select("email name")
+        .lean()) as unknown as { email?: string; name?: string } | null;
+    if (user?.email) {
+        notifyUserAccountSuspension({
+            user: { email: String(user.email), name: user.name },
+            suspended,
+        }).catch(() => null);
+    }
     revalidatePath("/admin/users");
 }
 
@@ -110,7 +123,9 @@ export async function deleteUserAccount(params: { userId: string; confirm: strin
 
     await dbConnect();
 
-    const user = await User.findById(params.userId).select("role").lean();
+    const user = (await User.findById(params.userId).select("role email name").lean()) as unknown as
+        | { role: "user" | "admin"; email?: string; name?: string }
+        | null;
     if (!user) return;
     if (user.role === "admin") return;
 
@@ -124,6 +139,12 @@ export async function deleteUserAccount(params: { userId: string; confirm: strin
     ]);
 
     await User.deleteOne({ _id: params.userId });
+
+    if (user.email) {
+        notifyUserAccountDeleted({
+            user: { email: String(user.email), name: user.name },
+        }).catch(() => null);
+    }
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/transactions");

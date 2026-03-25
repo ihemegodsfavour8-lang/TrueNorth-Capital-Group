@@ -6,6 +6,8 @@ import { isAdminFromCookies } from "@/lib/auth";
 import FundRequest from "@/models/FundRequest";
 import Portfolio from "@/models/Portfolio";
 import Transaction from "@/models/Transaction";
+import User from "@/models/User";
+import { notifyUserWithdrawalStatus } from "@/lib/notificationService";
 
 export async function approveWithdrawal(requestId: string) {
     if (!(await isAdminFromCookies())) return;
@@ -18,6 +20,17 @@ export async function approveWithdrawal(requestId: string) {
 
     req.status = "approved";
     await req.save();
+
+    const user = (await User.findById(String(req.userId)).select("email name").lean()) as unknown as
+        | { email?: string; name?: string }
+        | null;
+    if (user?.email) {
+        notifyUserWithdrawalStatus({
+            user: { email: String(user.email), name: user.name },
+            amountUsd: Number(req.amountUsd || 0),
+            status: "approved",
+        }).catch(() => null);
+    }
 
     revalidatePath("/admin/withdrawals");
 }
@@ -33,6 +46,18 @@ export async function rejectWithdrawal(requestId: string) {
 
     req.status = "rejected";
     await req.save();
+
+    const user = (await User.findById(String(req.userId)).select("email name").lean()) as unknown as
+        | { email?: string; name?: string }
+        | null;
+    if (user?.email) {
+        notifyUserWithdrawalStatus({
+            user: { email: String(user.email), name: user.name },
+            amountUsd: Number(req.amountUsd || 0),
+            status: "rejected",
+            reason: "Request did not pass manual review.",
+        }).catch(() => null);
+    }
 
     revalidatePath("/admin/withdrawals");
 }
@@ -76,8 +101,18 @@ export async function completeWithdrawal(requestId: string) {
     req.status = "completed";
     await req.save();
 
+    const user = (await User.findById(userId).select("email name").lean()) as unknown as
+        | { email?: string; name?: string }
+        | null;
+    if (user?.email) {
+        notifyUserWithdrawalStatus({
+            user: { email: String(user.email), name: user.name },
+            amountUsd,
+            status: "completed",
+        }).catch(() => null);
+    }
+
     revalidatePath("/admin/withdrawals");
     revalidatePath("/admin/transactions");
     revalidatePath("/dashboard");
 }
-

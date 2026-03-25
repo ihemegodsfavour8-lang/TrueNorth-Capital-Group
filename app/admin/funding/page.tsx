@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongodb";
 import { isAdminFromCookies } from "@/lib/auth";
 import FundingSettings from "@/models/FundingSettings";
 import { revalidatePath } from "next/cache";
+import { FormSubmitButton } from "@/components/ui/form-submit-button";
 
 async function save(formData: FormData) {
     "use server";
@@ -44,8 +45,8 @@ export default async function AdminFundingPage() {
         | null;
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-8">
-            <div className="flex items-center justify-between mb-8">
+        <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
                 <div>
                     <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">Funding Settings</h1>
                     <p className="text-sm text-neutral-400 mt-2">Manage e-transfer details shown to users.</p>
@@ -93,12 +94,11 @@ export default async function AdminFundingPage() {
                         />
                     </div>
 
-                    <button
-                        type="submit"
+                    <FormSubmitButton
+                        label="Save Settings"
+                        pendingLabel="Saving..."
                         className="w-full bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase py-3 rounded-sm transition-colors"
-                    >
-                        Save Settings
-                    </button>
+                    />
                 </form>
             </div>
         </div>

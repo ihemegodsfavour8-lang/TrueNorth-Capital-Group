@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
-import { notifyAdminEmail } from "@/lib/adminNotify";
+import { notifyAdminEvent } from "@/lib/notificationService";
 
 export async function POST(req: Request) {
     try {
@@ -45,10 +45,10 @@ export async function POST(req: Request) {
             password: hashedPassword,
         });
 
-        notifyAdminEmail({
-            subject: "New user account created",
-            text: `A new user account was created.\n\nName: ${String(name)}\nEmail: ${String(email)}\nPhone: ${String(phone)}\nCountry: ${String(countryOfResidence)}\nUser ID: ${String(newUser._id)}\n\nAdmin: /admin/users\n`,
-        }).catch(() => null);
+        notifyAdminEvent(
+            "New user account created",
+            `A new user account was created.\n\nName: ${String(name)}\nEmail: ${String(email)}\nPhone: ${String(phone)}\nCountry: ${String(countryOfResidence)}\nUser ID: ${String(newUser._id)}\n\nAdmin: /admin/users\n`
+        ).catch(() => null);
 
         return NextResponse.json(
             { message: "User registered successfully", userId: newUser._id },

@@ -49,6 +49,7 @@ export default function CapitalPage() {
     const [fundingSettings, setFundingSettings] = useState<FundingSettings | null>(null);
     const [txHash, setTxHash] = useState("");
     const [note, setNote] = useState("");
+    const [isEtransferSuccessOpen, setIsEtransferSuccessOpen] = useState(false);
 
     const refresh = async () => {
         const [reqRes, overviewRes] = await Promise.all([
@@ -207,6 +208,7 @@ export default function CapitalPage() {
                     asset: selectedAsset,
                     network: currentNetwork,
                     txHash: txHash.trim(),
+                    amountUsd,
                 }),
             });
             const data = await res.json().catch(() => ({}));
@@ -240,6 +242,7 @@ export default function CapitalPage() {
             if (!res.ok) throw new Error(data.message || "E-transfer request failed");
             setReferenceId(String(data.referenceId || ""));
             setMessage({ type: "success", text: data.message || "E-transfer request submitted for admin review." });
+            setIsEtransferSuccessOpen(true);
         } catch (err: unknown) {
             setMessage({ type: "error", text: err instanceof Error ? err.message : "E-transfer request failed" });
         } finally {
@@ -248,9 +251,9 @@ export default function CapitalPage() {
     };
 
     return (
-        <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8 animate-fade-in relative min-h-full">
+        <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-8 animate-fade-in relative min-h-full">
             {/* Header */}
-            <div className="flex items-end justify-between border-b border-white/10 pb-6">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-white/10 pb-6">
                 <div>
                     <h1 className="text-3xl font-serif text-white tracking-wide mb-2">Fund Account</h1>
                     <p className="text-neutral-400 text-sm tracking-widest uppercase">Add funds or request withdrawals</p>
@@ -299,14 +302,6 @@ export default function CapitalPage() {
 
                         {action === "add" ? (
                             <div className="space-y-6 animate-fade-in">
-                                <div className="bg-black/20 border border-white/10 rounded-lg p-6">
-                                    <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-2">
-                                        Guided Deposit Flow
-                                    </div>
-                                    <div className="text-sm text-neutral-300">
-                                        Click to make deposit.
-                                    </div>
-                                </div>
 
                                 <button
                                     type="button"
@@ -745,12 +740,39 @@ export default function CapitalPage() {
                                                 disabled={isSubmitting || !fundingSettings?.eTransferEmail}
                                                 className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-6 py-3 rounded-sm transition-colors disabled:opacity-50"
                                             >
-                                                Submit E-Transfer Deposit
+                                                {isSubmitting ? "Submitting..." : "I have sent an e-transfer"}
                                             </button>
                                         )}
                                     </div>
                                 </div>
                             ) : null}
+                        </div>
+                    </div>
+                </div>
+            ) : null}
+
+            {isEtransferSuccessOpen ? (
+                <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm p-4 flex items-center justify-center">
+                    <div className="w-full max-w-lg bg-gradient-to-b from-qt-dark to-qt-matte border border-white/10 rounded-2xl shadow-glass p-6">
+                        <h3 className="text-xl font-serif text-white">Deposit Processing</h3>
+                        <p className="text-sm text-neutral-300 mt-3">
+                            Your deposit is being processed.
+                        </p>
+                        <p className="text-sm text-neutral-300 mt-2">
+                            Please allow 30 minutes to 1 hour for the amount to reflect in your account balance.
+                        </p>
+                        <div className="mt-5 bg-black/30 border border-white/10 rounded-lg p-4">
+                            <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold">Reference Number</div>
+                            <div className="font-mono text-qt-gold text-sm mt-1 break-all">{referenceId || "Pending"}</div>
+                        </div>
+                        <div className="mt-6 flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => setIsEtransferSuccessOpen(false)}
+                                className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-5 py-3 rounded-sm transition-colors"
+                            >
+                                Done
+                            </button>
                         </div>
                     </div>
                 </div>
