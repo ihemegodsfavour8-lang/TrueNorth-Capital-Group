@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const MONGODB_URI = "mongodb://localhost:27017/quest-trade";
+const MONGODB_URI = "mongodb://localhost:27017/truenorth-capital-group";
 
 async function seed() {
     const userEmail = process.argv[2];
@@ -103,7 +103,7 @@ async function seed() {
                 refId: "TXN-982374-2",
                 date: new Date("2025-10-01"),
                 type: "Management Fee",
-                asset: "TrustVest Discretionary Mandate",
+                asset: "TrueNorth Capital Group Discretionary Mandate",
                 amount: 8500.00,
                 status: "Completed",
                 isPositive: false

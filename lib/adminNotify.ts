@@ -1,3 +1,9 @@
+/**
+ * @deprecated
+ * This file is kept so the health check route (/api/health/email) continues
+ * to compile. All admin notification logic has moved to lib/notifications/service.ts.
+ */
+
 import { sendMail } from "@/lib/mailer";
 
 type AdminEmailPayload = {
@@ -22,10 +28,5 @@ export async function notifyAdminEmail(payload: AdminEmailPayload) {
         console.log(`[ADMIN NOTIFY MOCK] ${payload.subject}\n${payload.text}`);
         return;
     }
-
-    await sendMail({
-        to,
-        subject: payload.subject,
-        text: payload.text,
-    });
+    await sendMail({ to, subject: payload.subject, text: payload.text });
 }

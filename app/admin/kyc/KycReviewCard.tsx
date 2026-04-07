@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { reviewKyc } from "./actions";
 
 type KycUser = {
@@ -43,10 +44,12 @@ type KycUser = {
 
 export function KycReviewCard({ user }: { user: KycUser }) {
     const [isPending, startTransition] = useTransition();
+    const router = useRouter();
 
     const handleAction = (action: "approved" | "rejected") => {
         startTransition(async () => {
             await reviewKyc(user._id, action);
+            router.refresh();
         });
     };
 
@@ -72,14 +75,14 @@ export function KycReviewCard({ user }: { user: KycUser }) {
                     <button 
                         onClick={() => handleAction("approved")}
                         disabled={isPending}
-                        className="flex-1 bg-green-500/10 hover:bg-green-500/20 text-green-500 border border-green-500/50 py-2 rounded font-semibold transition-colors disabled:opacity-50"
+                        className="btn-primary flex-1"
                     >
                         Approve
                     </button>
                     <button 
                         onClick={() => handleAction("rejected")}
                         disabled={isPending}
-                        className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/50 py-2 rounded font-semibold transition-colors disabled:opacity-50"
+                        className="btn-danger flex-1"
                     >
                         Reject
                     </button>

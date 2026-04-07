@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { Icons } from "@/components/ui/icons";
 
@@ -18,6 +19,7 @@ type FundingSettings = {
 };
 
 export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettings | null }) {
+    const router = useRouter();
     const [step, setStep] = useState<1 | 2 | 3>(1);
     const [amount, setAmount] = useState("");
     const [paymentMethod, setPaymentMethod] = useState<"crypto" | "etransfer">("crypto");
@@ -53,8 +55,8 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
     const handleCopy = async (text: string) => {
         try {
             await navigator.clipboard.writeText(text);
-        } catch {
-            // ignore
+        } catch (error) {
+            void error;
         }
     };
 
@@ -105,6 +107,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
 
             setTxHash("");
             setMessage({ type: "success", text: data.message || "Deposit submitted for review." });
+            router.refresh();
         } catch (err: unknown) {
             setMessage({ type: "error", text: err instanceof Error ? err.message : "Deposit submission failed" });
         } finally {
@@ -128,6 +131,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
             }
             setReferenceId(String(data.referenceId || ""));
             setMessage({ type: "success", text: data.message || "E-transfer request submitted." });
+            router.refresh();
         } catch (err: unknown) {
             setMessage({ type: "error", text: err instanceof Error ? err.message : "E-transfer request failed" });
         } finally {
@@ -137,8 +141,8 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
 
     return (
         <div className="space-y-8">
-            <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-8 shadow-soft">
-                <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
+            <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-5 shadow-soft sm:p-8">
+                <div className="flex flex-col gap-2 border-b border-white/10 pb-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
                     <h2 className="text-lg font-bold uppercase tracking-widest text-white">Make a Deposit</h2>
                     <div className="text-xs text-neutral-500 uppercase tracking-widest font-bold">Step {step} / 3</div>
                 </div>
@@ -174,7 +178,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                                     type="number"
                                     required
                                     className="w-full h-14 pl-10 pr-4 rounded-sm border border-white/10 bg-qt-matte focus:border-qt-gold focus:ring-1 focus:ring-qt-gold outline-none text-white font-mono text-xl transition-colors"
-                                    placeholder="0.00"
+                                    placeholder="Amount"
                                     value={amount}
                                     onChange={(e) => setAmount(e.target.value)}
                                     disabled={isSubmitting}
@@ -188,7 +192,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                         <button
                             type="button"
                             onClick={nextFromAmount}
-                            className="w-full bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-sm tracking-widest uppercase py-4 rounded-sm transition-colors"
+                            className="btn-primary w-full"
                         >
                             Continue
                         </button>
@@ -240,14 +244,14 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                             <button
                                 type="button"
                                 onClick={() => setStep(1)}
-                                className="px-6 py-3 border border-white/20 text-neutral-300 rounded hover:bg-white/5 transition-colors"
+                                className="btn-secondary"
                             >
                                 Back
                             </button>
                             <button
                                 type="button"
                                 onClick={nextFromMethod}
-                                className="flex-1 bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-sm tracking-widest uppercase py-3 rounded-sm transition-colors"
+                                className="btn-primary flex-1"
                             >
                                 Continue
                             </button>
@@ -257,7 +261,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
 
                 {step === 3 ? (
                     <div className="space-y-8">
-                        <div className="bg-black/20 border border-white/10 rounded-lg p-5 flex items-center justify-between gap-4">
+                        <div className="bg-black/20 border border-white/10 rounded-lg p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">
                                     Amount
@@ -271,7 +275,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
 
                         {paymentMethod === "crypto" ? (
                             wallets.length === 0 ? (
-                                <div className="bg-white/5 border border-white/10 rounded-lg p-8 text-neutral-400">
+                                <div className="bg-white/5 border border-white/10 rounded-lg p-5 text-neutral-400 sm:p-8">
                                     No crypto wallets are active. Ask admin to enable wallets in Admin → Deposit Addresses.
                                 </div>
                             ) : (
@@ -281,7 +285,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                                             <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-2">
                                                 Cryptocurrency
                                             </label>
-                                            <div className="grid grid-cols-3 gap-2">
+                                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                                                 {availableAssets.map((asset) => (
                                                     <button
                                                         key={asset}
@@ -291,7 +295,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                                                             const firstNetwork = wallets.find((w) => w.asset === asset)?.network || "";
                                                             setSelectedNetwork(firstNetwork);
                                                         }}
-                                                        className={`py-3 rounded border font-semibold tracking-wider transition-colors ${
+                                                        className={`py-3 rounded border font-semibold tracking-wider transition-colors text-sm sm:text-base ${
                                                             selectedAsset === asset
                                                                 ? "bg-qt-gold border-qt-gold text-black"
                                                                 : "bg-white/5 border-white/10 text-neutral-400 hover:border-white/30"
@@ -345,7 +349,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                                                     type="button"
                                                     onClick={submitCrypto}
                                                     disabled={isSubmitting || !txHash.trim()}
-                                                    className="w-full bg-qt-gold text-black py-3 rounded font-bold uppercase tracking-widest hover:bg-yellow-500 transition-colors shadow-glow disabled:opacity-50 flex items-center justify-center"
+                                                    className="btn-primary w-full"
                                                 >
                                                     {isSubmitting ? <span className="animate-spin mr-2">⏳</span> : null}
                                                     Submit & Verify
@@ -355,7 +359,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                                     </div>
 
                                     {activeWallet ? (
-                                        <div className="bg-qt-dark border border-white/10 rounded-lg p-8 h-fit sticky top-24">
+                                        <div className="bg-qt-dark border border-white/10 rounded-lg p-5 h-fit sm:p-8 lg:sticky lg:top-24">
                                             <h3 className="text-xl font-bold mb-2 text-white text-center tracking-wide">
                                                 Send Funds
                                             </h3>
@@ -365,7 +369,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
 
                                             <div className="flex justify-center mb-8">
                                                 <div className="bg-white p-4 rounded-xl shadow-2xl">
-                                                    <QRCodeSVG value={activeWallet.address} size={200} />
+                                                    <QRCodeSVG value={activeWallet.address} size={180} className="h-auto w-full max-w-[200px]" />
                                                 </div>
                                             </div>
 
@@ -460,7 +464,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                                     type="button"
                                     onClick={submitEtransfer}
                                     disabled={isSubmitting || !props.funding?.eTransferEmail}
-                                    className="w-full bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-sm tracking-widest uppercase py-4 rounded-sm transition-colors disabled:opacity-50"
+                                    className="btn-primary w-full"
                                 >
                                     {isSubmitting ? "Submitting..." : "Submit E-Transfer Request"}
                                 </button>
@@ -471,7 +475,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                             <button
                                 type="button"
                                 onClick={() => setStep(2)}
-                                className="px-6 py-3 border border-white/20 text-neutral-300 rounded hover:bg-white/5 transition-colors"
+                                className="btn-secondary"
                             >
                                 Back
                             </button>
@@ -484,7 +488,7 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
                                     setMessage(null);
                                     setReferenceId(null);
                                 }}
-                                className="flex-1 bg-white/10 border border-white/10 text-white rounded hover:bg-white/20 transition-colors px-6 py-3"
+                                className="btn-secondary flex-1"
                             >
                                 Start New Deposit
                             </button>
@@ -495,4 +499,3 @@ export function DepositWizard(props: { wallets: Wallet[]; funding: FundingSettin
         </div>
     );
 }
-

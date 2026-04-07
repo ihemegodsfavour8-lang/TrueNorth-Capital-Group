@@ -2,20 +2,31 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
-import { notifyAdminEvent } from "@/lib/notificationService";
+import { notifyEvent } from "@/lib/notifications/service";
+import { normalizeCountry } from "@/lib/countries";
 
 export async function POST(req: Request) {
     try {
         const { name, email, password, phone, countryOfResidence } = await req.json();
 
-        if (!name || !email || !password || !phone || !countryOfResidence) {
+        const normalizedEmail = String(email || "").toLowerCase().trim();
+        const normalizedCountry = normalizeCountry(String(countryOfResidence || ""));
+
+        if (!name || !normalizedEmail || !password || !countryOfResidence) {
             return NextResponse.json(
                 { message: "All fields are required" },
                 { status: 400 }
             );
         }
 
-        if (password.length < 6) {
+        if (!normalizedCountry) {
+            return NextResponse.json(
+                { message: "Please select a valid country of residence" },
+                { status: 400 }
+            );
+        }
+
+        if (String(password).length < 6) {
             return NextResponse.json(
                 { message: "Password must be at least 6 characters long" },
                 { status: 400 }
@@ -24,8 +35,7 @@ export async function POST(req: Request) {
 
         await dbConnect();
 
-        // Check if user already exists
-        const userExists = await User.findOne({ email });
+        const userExists = await User.findOne({ email: normalizedEmail });
         if (userExists) {
             return NextResponse.json(
                 { message: "User with this email already exists" },
@@ -33,22 +43,27 @@ export async function POST(req: Request) {
             );
         }
 
-        // Hash password
-        const hashedPassword = await bcrypt.hash(password, 12);
+        const hashedPassword = await bcrypt.hash(String(password), 12);
 
-        // Create user
         const newUser = await User.create({
-            name,
-            email,
-            phone,
-            countryOfResidence,
+            name: String(name),
+            email: normalizedEmail,
+            phone: phone ? String(phone) : undefined,
+            countryOfResidence: normalizedCountry,
             password: hashedPassword,
         });
 
-        notifyAdminEvent(
-            "New user account created",
-            `A new user account was created.\n\nName: ${String(name)}\nEmail: ${String(email)}\nPhone: ${String(phone)}\nCountry: ${String(countryOfResidence)}\nUser ID: ${String(newUser._id)}\n\nAdmin: /admin/users\n`
-        ).catch(() => null);
+        notifyEvent({
+            type: "admin_new_registration",
+            user: {
+                id: String(newUser._id),
+                name: String(name),
+                email: normalizedEmail,
+            },
+            phone: phone ? String(phone) : undefined,
+            country: normalizedCountry,
+            timestamp: new Date(),
+        });
 
         return NextResponse.json(
             { message: "User registered successfully", userId: newUser._id },

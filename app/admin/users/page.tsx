@@ -4,16 +4,20 @@ import dbConnect from "@/lib/mongodb";
 import { isAdminFromCookies } from "@/lib/auth";
 import User from "@/models/User";
 import Portfolio from "@/models/Portfolio";
+import PortfolioConfig from "@/models/PortfolioConfig";
 import {
-    createAdminAdjustment,
     deleteUserAccount,
-    setUserPortfolioBalances,
+    setGlobalProfitRate,
+    setUserGrowth,
     setUserSuspended,
     updateUserOnboardingStatus,
     updateUserRole,
 } from "./actions";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
+import { UserBalanceForms } from "./UserBalanceForms";
+import { DEFAULT_REFRESH_INTERVAL_MS } from "@/lib/refresh";
+import { DEFAULT_GLOBAL_PROFIT_RATE } from "@/lib/portfolio/engine";
 
 type AdminUserRow = {
     _id: string;
@@ -23,6 +27,8 @@ type AdminUserRow = {
     onboardingStatus: "pending_kyc" | "under_review" | "approved" | "rejected";
     suspendedAt?: string | null;
     createdAt?: string;
+    initialCapital: number;
+    accountGrowth: number;
     portfolio?: {
         totalValue: number;
         investedCapital: number;
@@ -33,22 +39,32 @@ type AdminUserRow = {
 
 export default async function AdminUsersPage() {
     if (!(await isAdminFromCookies())) {
-        redirect("/dashboard");
+        redirect("/admin/login");
     }
 
     await dbConnect();
-    const users = (await User.find({})
-        .select("name email role onboardingStatus createdAt suspendedAt")
-        .sort({ createdAt: -1 })
-        .lean()) as unknown as Array<{
-        _id: unknown;
-        name: string;
-        email: string;
-        role: "user" | "admin";
-        onboardingStatus: "pending_kyc" | "under_review" | "approved" | "rejected";
-        createdAt?: Date;
-        suspendedAt?: Date | null;
-    }>;
+    const [users, portfolioConfig] = await Promise.all([
+        User.find({})
+            .select("name email role onboardingStatus createdAt suspendedAt initialCapital accountGrowth")
+            .sort({ createdAt: -1 })
+            .lean() as unknown as Promise<Array<{
+                _id: unknown;
+                name: string;
+                email: string;
+                role: "user" | "admin";
+                onboardingStatus: "pending_kyc" | "under_review" | "approved" | "rejected";
+                createdAt?: Date;
+                suspendedAt?: Date | null;
+                initialCapital?: number;
+                accountGrowth?: number;
+            }>>,
+        PortfolioConfig.findOne({}).lean() as unknown as Promise<{
+            globalProfitRate?: number;
+            targetAllocation?: {
+                stocks?: number; bonds?: number; crypto?: number; reits?: number; gold?: number;
+            };
+        } | null>,
+    ]);
 
     const userIds = users.map((u) => String(u._id));
     const portfolios = (await Portfolio.find({ userId: { $in: userIds } }).lean()) as unknown as Array<{
@@ -76,12 +92,17 @@ export default async function AdminUsersPage() {
         onboardingStatus: u.onboardingStatus,
         createdAt: u.createdAt ? u.createdAt.toISOString() : undefined,
         suspendedAt: u.suspendedAt ? u.suspendedAt.toISOString() : null,
+        initialCapital: Number(u.initialCapital ?? 0),
+        accountGrowth: Number(u.accountGrowth ?? 0),
         portfolio: portfolioByUserId.get(String(u._id)) ?? null,
     }));
 
+    const globalProfitRate = portfolioConfig?.globalProfitRate ?? DEFAULT_GLOBAL_PROFIT_RATE;
+    const formatPortfolioNumber = (value: number | null | undefined) => Number(value ?? 0).toFixed(2);
+
     return (
         <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
-            <AutoRefresh everyMs={15000} />
+            <AutoRefresh everyMs={DEFAULT_REFRESH_INTERVAL_MS} />
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-8">
                 <div>
                     <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">User Management</h1>
@@ -90,6 +111,39 @@ export default async function AdminUsersPage() {
                 <Link href="/admin" className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors">
                     Back
                 </Link>
+            </div>
+
+            <div className="bg-qt-dark/50 border border-qt-gold/20 rounded-lg p-5 mb-6">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-qt-gold mb-3">Platform Profit Rate</h2>
+                <form
+                    action={async (formData) => {
+                        "use server";
+                        const rate = Number(formData.get("globalProfitRate"));
+                        await setGlobalProfitRate(rate / 100);
+                    }}
+                    className="flex flex-col sm:flex-row sm:items-end gap-4"
+                >
+                    <div className="w-full sm:w-auto">
+                        <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">
+                            Global Profit Rate (%)
+                        </label>
+                        <input
+                            name="globalProfitRate"
+                            type="number"
+                            step="0.01"
+                            defaultValue={(globalProfitRate * 100).toFixed(2)}
+                            className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-qt-gold sm:w-40"
+                        />
+                    </div>
+                    <FormSubmitButton
+                        label="Update"
+                        pendingLabel="Saving..."
+                        className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors"
+                    />
+                </form>
+                <p className="text-[10px] text-neutral-500 mt-2">
+                    Applied platform-wide: totalValue = initialCapital × (1 + userGrowth) × (1 + profitRate)
+                </p>
             </div>
 
             <div className="bg-qt-dark/50 border border-white/10 rounded-lg overflow-hidden">
@@ -109,7 +163,7 @@ export default async function AdminUsersPage() {
                                     <div className="text-xs text-neutral-500 font-mono truncate">{u.email}</div>
                                 </div>
 
-                                <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+                                <div className="grid w-full grid-cols-1 gap-3 sm:w-auto sm:grid-cols-2 lg:flex lg:items-center">
                                     <form
                                         action={async (formData) => {
                                             "use server";
@@ -120,7 +174,7 @@ export default async function AdminUsersPage() {
                                         <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">
                                             Role
                                         </label>
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                                             <select
                                                 name="role"
                                                 defaultValue={u.role}
@@ -147,7 +201,7 @@ export default async function AdminUsersPage() {
                                         <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">
                                             KYC
                                         </label>
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                                             <select
                                                 name="onboardingStatus"
                                                 defaultValue={u.onboardingStatus}
@@ -168,22 +222,30 @@ export default async function AdminUsersPage() {
                                 </div>
                             </div>
 
-                            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                                 <div className="bg-white/5 border border-white/10 rounded p-4">
                                     <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Portfolio Value</div>
-                                    <div className="text-white font-mono text-sm">{u.portfolio ? u.portfolio.totalValue.toFixed(2) : "0.00"}</div>
+                                    <div className="text-white font-mono text-sm">{formatPortfolioNumber(u.portfolio?.totalValue)}</div>
                                 </div>
                                 <div className="bg-white/5 border border-white/10 rounded p-4">
                                     <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Account Balance</div>
-                                    <div className="text-white font-mono text-sm">{u.portfolio ? u.portfolio.investedCapital.toFixed(2) : "0.00"}</div>
+                                    <div className="text-white font-mono text-sm">{formatPortfolioNumber(u.portfolio?.investedCapital)}</div>
                                 </div>
                                 <div className="bg-white/5 border border-white/10 rounded p-4">
                                     <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Unrealized</div>
-                                    <div className="text-white font-mono text-sm">{u.portfolio ? u.portfolio.unrealizedGain.toFixed(2) : "0.00"}</div>
+                                    <div className="text-white font-mono text-sm">{formatPortfolioNumber(u.portfolio?.unrealizedGain)}</div>
                                 </div>
                                 <div className="bg-white/5 border border-white/10 rounded p-4">
-                                    <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Ann. Return</div>
-                                    <div className="text-white font-mono text-sm">{u.portfolio ? `${u.portfolio.annualizedReturn.toFixed(2)}%` : "0.00%"}</div>
+                                    <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Growth</div>
+                                    <div className="text-white font-mono text-sm">{formatPortfolioNumber(u.portfolio?.annualizedReturn)}%</div>
+                                </div>
+                                <div className="bg-qt-gold/5 border border-qt-gold/20 rounded p-4">
+                                    <div className="text-[10px] uppercase tracking-widest text-qt-gold/60 font-bold mb-1">Initial Capital</div>
+                                    <div className="text-white font-mono text-sm">{u.initialCapital.toFixed(2)}</div>
+                                </div>
+                                <div className="bg-qt-gold/5 border border-qt-gold/20 rounded p-4">
+                                    <div className="text-[10px] uppercase tracking-widest text-qt-gold/60 font-bold mb-1">User Growth</div>
+                                    <div className="text-white font-mono text-sm">{(u.accountGrowth * 100).toFixed(2)}%</div>
                                 </div>
                             </div>
 
@@ -208,124 +270,77 @@ export default async function AdminUsersPage() {
                                         Update
                                     </summary>
                                     <div className="mt-3 bg-qt-matte border border-white/10 rounded-lg p-4 w-full max-w-2xl">
-                                                <form
-                                                    action={async (formData) => {
-                                                        "use server";
-                                                        const totalValue = Number(formData.get("totalValue"));
-                                                        const investedCapital = Number(formData.get("investedCapital"));
-                                                        const unrealizedGain = Number(formData.get("unrealizedGain"));
-                                                        const annualizedReturn = Number(formData.get("annualizedReturn"));
-                                                        await setUserPortfolioBalances({
-                                                            userId: u._id,
-                                                            totalValue,
-                                                            investedCapital,
-                                                            unrealizedGain,
-                                                            annualizedReturn,
-                                                        });
-                                                    }}
-                                                    className="space-y-3"
-                                                >
-                                                    <div className="grid grid-cols-2 gap-3">
-                                                        <div>
-                                                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Portfolio Value</label>
-                                                            <input
-                                                                name="totalValue"
-                                                                defaultValue={u.portfolio?.totalValue ?? 0}
-                                                                className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-qt-gold"
-                                                            />
-                                                        </div>
-                                                        <div>
-                                                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Account Balance</label>
-                                                            <input
-                                                                name="investedCapital"
-                                                                defaultValue={u.portfolio?.investedCapital ?? 0}
-                                                                className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-qt-gold"
-                                                            />
-                                                        </div>
-                                                        <div>
-                                                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Unrealized</label>
-                                                            <input
-                                                                name="unrealizedGain"
-                                                                defaultValue={u.portfolio?.unrealizedGain ?? 0}
-                                                                className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-qt-gold"
-                                                            />
-                                                        </div>
-                                                        <div>
-                                                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Ann. %</label>
-                                                            <input
-                                                                name="annualizedReturn"
-                                                                defaultValue={u.portfolio?.annualizedReturn ?? 0}
-                                                                className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-qt-gold"
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                    <FormSubmitButton
-                                                        label="Save Balances"
-                                                        pendingLabel="Saving..."
-                                                        className="w-full bg-qt-gold text-black py-2 rounded font-bold uppercase tracking-widest hover:bg-yellow-500 transition-colors"
-                                                    />
-                                                </form>
-
-                                                <div className="h-px bg-white/10 my-4"></div>
-
-                                                <form
-                                                    action={async (formData) => {
-                                                        "use server";
-                                                        const amountUsd = Number(formData.get("amountUsd"));
-                                                        const memo = String(formData.get("memo") || "");
-                                                        await createAdminAdjustment({ userId: u._id, amountUsd, memo });
-                                                    }}
-                                                    className="space-y-3"
-                                                >
-                                                    <div className="grid grid-cols-2 gap-3">
-                                                        <div>
-                                                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Adjustment USD</label>
-                                                            <input
-                                                                name="amountUsd"
-                                                                placeholder="e.g. 500 or -250"
-                                                                className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-qt-gold"
-                                                            />
-                                                        </div>
-                                                        <div>
-                                                            <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Memo</label>
-                                                            <input
-                                                                name="memo"
-                                                                placeholder="Reason"
-                                                                className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white text-sm outline-none focus:border-qt-gold"
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                    <FormSubmitButton
-                                                        label="Create Adjustment Transaction"
-                                                        pendingLabel="Creating..."
-                                                        className="w-full border border-white/10 text-white py-2 rounded font-bold uppercase tracking-widest hover:border-qt-gold hover:text-qt-gold transition-colors"
-                                                    />
-                                                </form>
-
-                                                <div className="h-px bg-white/10 my-4"></div>
-
-                                                <form
-                                                    action={async (formData) => {
-                                                        "use server";
-                                                        const confirm = String(formData.get("confirm") || "");
-                                                        await deleteUserAccount({ userId: u._id, confirm });
-                                                    }}
-                                                    className="space-y-3"
-                                                >
-                                                    <div className="text-[10px] uppercase tracking-widest font-bold text-neutral-500">
-                                                        Delete User (irreversible)
-                                                    </div>
+                                        <form
+                                            action={async (formData) => {
+                                                "use server";
+                                                const initialCapital = Number(formData.get("initialCapital"));
+                                                const accountGrowth = Number(formData.get("accountGrowth")) / 100;
+                                                await setUserGrowth({ userId: u._id, initialCapital, accountGrowth });
+                                            }}
+                                            className="space-y-3 mb-4"
+                                        >
+                                            <div className="text-[10px] uppercase tracking-widest font-bold text-qt-gold mb-2">Portfolio Engine</div>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div>
+                                                    <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Initial Capital (USD)</label>
                                                     <input
-                                                        name="confirm"
-                                                        placeholder='Type "DELETE" to confirm'
-                                                        className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-red-500"
+                                                        name="initialCapital"
+                                                        type="number"
+                                                        step="0.01"
+                                                        defaultValue={u.initialCapital}
+                                                        className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-qt-gold"
                                                     />
-                                                    <FormSubmitButton
-                                                        label="Delete User"
-                                                        pendingLabel="Deleting..."
-                                                        className="w-full bg-red-500/10 border border-red-500/30 text-red-400 py-2 rounded font-bold uppercase tracking-widest hover:bg-red-500/20 transition-colors"
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">User Growth (%)</label>
+                                                    <input
+                                                        name="accountGrowth"
+                                                        type="number"
+                                                        step="0.01"
+                                                        defaultValue={(u.accountGrowth * 100).toFixed(2)}
+                                                        className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-qt-gold"
                                                     />
-                                                </form>
+                                                </div>
+                                            </div>
+                                            <FormSubmitButton
+                                                label="Save Growth Settings"
+                                                pendingLabel="Saving..."
+                                                className="btn-secondary w-full"
+                                            />
+                                        </form>
+
+                                        <div className="h-px bg-white/10 my-4"></div>
+
+                                        <UserBalanceForms
+                                            key={`${u._id}-${u.portfolio?.totalValue ?? 0}-${u.portfolio?.investedCapital ?? 0}-${u.portfolio?.unrealizedGain ?? 0}-${u.portfolio?.annualizedReturn ?? 0}`}
+                                            userId={u._id}
+                                            portfolio={u.portfolio ?? null}
+                                        />
+
+                                        <div className="h-px bg-white/10 my-4"></div>
+
+                                        <form
+                                            action={async (formData) => {
+                                                "use server";
+                                                const confirm = String(formData.get("confirm") || "");
+                                                await deleteUserAccount({ userId: u._id, confirm });
+                                            }}
+                                            className="space-y-3"
+                                        >
+                                            <div className="text-[10px] uppercase tracking-widest font-bold text-neutral-500">
+                                                Delete User (irreversible)
+                                            </div>
+                                            <input
+                                                name="confirm"
+                                                placeholder='Type "DELETE" to confirm'
+                                                className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-red-500"
+                                            />
+                                            <FormSubmitButton
+                                                label="Delete User"
+                                                pendingLabel="Deleting..."
+                                                className="w-full bg-red-500/10 border border-red-500/30 text-red-400 py-2 rounded font-bold uppercase tracking-widest hover:bg-red-500/20 transition-colors"
+                                            />
+                                        </form>
                                     </div>
                                 </details>
                             </div>

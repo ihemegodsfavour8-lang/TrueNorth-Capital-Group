@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Open_Sans, Roboto_Slab, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import { APP_NAME, APP_TAGLINE } from "@/lib/branding";
 
 const openSans = Open_Sans({
   subsets: ["latin"],
@@ -18,8 +19,8 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Questrade - Online Trading",
-  description: "Canada's Leading Online Trading",
+  title: APP_NAME,
+  description: APP_TAGLINE,
 };
 
 import { Providers } from "@/components/Providers";

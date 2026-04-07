@@ -7,7 +7,7 @@ import FundRequest from "@/models/FundRequest";
 import Portfolio from "@/models/Portfolio";
 import Transaction from "@/models/Transaction";
 import User from "@/models/User";
-import { notifyUserWithdrawalStatus } from "@/lib/notificationService";
+import { notifyEvent } from "@/lib/notifications/service";
 
 export async function approveWithdrawal(requestId: string) {
     if (!(await isAdminFromCookies())) return;
@@ -25,17 +25,21 @@ export async function approveWithdrawal(requestId: string) {
         | { email?: string; name?: string }
         | null;
     if (user?.email) {
-        notifyUserWithdrawalStatus({
-            user: { email: String(user.email), name: user.name },
+        notifyEvent({
+            type: "user_withdrawal_approved",
+            user: {
+                id: String(req.userId),
+                name: String(user.name || ""),
+                email: String(user.email),
+            },
             amountUsd: Number(req.amountUsd || 0),
-            status: "approved",
-        }).catch(() => null);
+        });
     }
 
     revalidatePath("/admin/withdrawals");
 }
 
-export async function rejectWithdrawal(requestId: string) {
+export async function rejectWithdrawal(requestId: string, reason?: string) {
     if (!(await isAdminFromCookies())) return;
     await dbConnect();
 
@@ -51,12 +55,16 @@ export async function rejectWithdrawal(requestId: string) {
         | { email?: string; name?: string }
         | null;
     if (user?.email) {
-        notifyUserWithdrawalStatus({
-            user: { email: String(user.email), name: user.name },
+        notifyEvent({
+            type: "user_withdrawal_rejected",
+            user: {
+                id: String(req.userId),
+                name: String(user.name || ""),
+                email: String(user.email),
+            },
             amountUsd: Number(req.amountUsd || 0),
-            status: "rejected",
-            reason: "Request did not pass manual review.",
-        }).catch(() => null);
+            reason: reason || "Request did not pass manual review.",
+        });
     }
 
     revalidatePath("/admin/withdrawals");
@@ -105,11 +113,15 @@ export async function completeWithdrawal(requestId: string) {
         | { email?: string; name?: string }
         | null;
     if (user?.email) {
-        notifyUserWithdrawalStatus({
-            user: { email: String(user.email), name: user.name },
+        notifyEvent({
+            type: "user_withdrawal_completed",
+            user: {
+                id: userId,
+                name: String(user.name || ""),
+                email: String(user.email),
+            },
             amountUsd,
-            status: "completed",
-        }).catch(() => null);
+        });
     }
 
     revalidatePath("/admin/withdrawals");

@@ -7,10 +7,11 @@ import User from "@/models/User";
 import { approveWithdrawal, completeWithdrawal, rejectWithdrawal } from "./actions";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
+import { ADMIN_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 export default async function AdminWithdrawalsPage() {
     if (!(await isAdminFromCookies())) {
-        redirect("/dashboard");
+        redirect("/admin/login");
     }
 
     await dbConnect();
@@ -42,7 +43,7 @@ export default async function AdminWithdrawalsPage() {
 
     return (
         <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
-            <AutoRefresh everyMs={12000} />
+            <AutoRefresh everyMs={ADMIN_REFRESH_INTERVAL_MS} />
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
                 <div>
                     <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">Withdrawals</h1>
@@ -101,7 +102,7 @@ export default async function AdminWithdrawalsPage() {
                                             <FormSubmitButton
                                                 label="Approve"
                                                 pendingLabel="Approving..."
-                                                className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-4 py-3 rounded-sm transition-colors"
+                                                className="btn-primary"
                                             />
                                         </form>
                                         <form
@@ -113,7 +114,7 @@ export default async function AdminWithdrawalsPage() {
                                             <FormSubmitButton
                                                 label="Reject"
                                                 pendingLabel="Rejecting..."
-                                                className="bg-red-500/10 border border-red-500/30 text-red-400 font-bold text-xs tracking-widest uppercase px-4 py-3 rounded-sm hover:bg-red-500/20 transition-colors"
+                                                className="btn-danger"
                                             />
                                         </form>
                                     </div>
@@ -163,7 +164,7 @@ export default async function AdminWithdrawalsPage() {
                                             <FormSubmitButton
                                                 label="Mark Completed"
                                                 pendingLabel="Completing..."
-                                                className="bg-white/10 border border-white/10 text-white font-bold text-xs tracking-widest uppercase px-4 py-3 rounded-sm hover:bg-white/20 transition-colors"
+                                                className="btn-secondary"
                                             />
                                         </form>
                                     ) : (

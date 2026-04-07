@@ -5,7 +5,7 @@ import dbConnect from "@/lib/mongodb";
 import Deposit from "@/models/Deposit";
 import CompanyWallet from "@/models/CompanyWallet";
 import User from "@/models/User";
-import { notifyAdminEmail } from "@/lib/adminNotify";
+import { notifyEvent } from "@/lib/notifications/service";
 
 type VerifiedDeposit = {
     amountAsset: number;
@@ -322,10 +322,20 @@ export async function POST(req: NextRequest) {
         const u = (await User.findById(userId).select("email name").lean()) as unknown as
             | { email?: string; name?: string }
             | null;
-        notifyAdminEmail({
-            subject: "New crypto deposit submitted",
-            text: `A user submitted a crypto deposit.\n\nName: ${String(u?.name || "—")}\nEmail: ${String(u?.email || "—")}\nUser ID: ${String(userId)}\nAmount (USD): ${String(amountUsd.toFixed(2))}\nAsset: ${String(asset)}\nNetwork: ${String(network)}\nTxHash: ${String(txHash)}\nStatus: ${String(deposit.status)}\n${reviewNote ? `Note: ${reviewNote}\n` : ""}\nAdmin: /admin/deposits\n`,
-        }).catch(() => null);
+        notifyEvent({
+            type: "admin_deposit_submitted",
+            user: {
+                id: String(userId),
+                name: String(u?.name || "—"),
+                email: String(u?.email || ""),
+            },
+            amountUsd,
+            paymentMethod: "crypto",
+            asset: String(asset),
+            network: String(network),
+            txHash: String(txHash),
+            timestamp: new Date(),
+        });
 
         return NextResponse.json(
             {

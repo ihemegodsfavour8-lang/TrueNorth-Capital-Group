@@ -7,7 +7,7 @@ import Deposit from "@/models/Deposit";
 import Portfolio from "@/models/Portfolio";
 import Transaction from "@/models/Transaction";
 import User from "@/models/User";
-import { notifyUserDepositStatus } from "@/lib/notificationService";
+import { notifyEvent } from "@/lib/notifications/service";
 
 export async function approveDeposit(depositId: string) {
     if (!(await isAdminFromCookies())) return;
@@ -57,12 +57,16 @@ export async function approveDeposit(depositId: string) {
         | { email?: string; name?: string }
         | null;
     if (user?.email) {
-        notifyUserDepositStatus({
-            user: { email: String(user.email), name: user.name },
+        notifyEvent({
+            type: "user_deposit_confirmed",
+            user: {
+                id: userId,
+                name: String(user.name || ""),
+                email: String(user.email),
+            },
             amountUsd,
-            status: "approved",
             balanceUsd: updatedBalance,
-        }).catch(() => null);
+        });
     }
 
     revalidatePath("/admin/deposits");
@@ -85,11 +89,15 @@ export async function rejectDeposit(depositId: string) {
         | { email?: string; name?: string }
         | null;
     if (user?.email) {
-        notifyUserDepositStatus({
-            user: { email: String(user.email), name: user.name },
+        notifyEvent({
+            type: "user_deposit_rejected",
+            user: {
+                id: String(deposit.userId),
+                name: String(user.name || ""),
+                email: String(user.email),
+            },
             amountUsd: Number(deposit.amount || 0),
-            status: "rejected",
-        }).catch(() => null);
+        });
     }
 
     revalidatePath("/admin/deposits");

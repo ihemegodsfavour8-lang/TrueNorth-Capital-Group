@@ -1,13 +1,9 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import PromoBanner from "@/components/PromoBanner";
 import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
 import FeatureSection from "@/components/FeatureSection";
-import QuestradePlusSection from "@/components/QuestradePlusSection";
+import PremiumBenefitsSection from "@/components/PremiumBenefitsSection";
 import StatsSection from "@/components/StatsSection";
 import CTABanner from "@/components/CTABanner";
 import FractionalSharesSection from "@/components/FractionalSharesSection";
@@ -19,33 +15,32 @@ import FAQSection from "@/components/FAQSection";
 import Footer from "@/components/Footer";
 
 export default function Home() {
-  const { status } = useSession();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (status === "authenticated") {
-      router.push("/dashboard");
-    }
-  }, [status, router]);
-
-  if (status === "authenticated") {
-    return null; // Or a loading spinner
-  }
   return (
     <main className="min-h-screen bg-transparent">
-      <PromoBanner />
       <Header />
       <HeroSection />
-      <FeatureSection />
-      <QuestradePlusSection />
-      <StatsSection />
+      <div id="private-investments">
+        <FeatureSection />
+      </div>
+      <div id="premium-access">
+        <PremiumBenefitsSection />
+      </div>
+      <div id="managed-portfolios">
+        <StatsSection />
+      </div>
       <CTABanner />
-      <FractionalSharesSection />
-      <ZeroCommissionSection />
+      <div id="account-types">
+        <FractionalSharesSection />
+      </div>
+      <div id="pricing">
+        <ZeroCommissionSection />
+      </div>
       <SecuritiesLendingSection />
       <TestimonialSection />
       <GetToKnowUsSection />
-      <FAQSection />
+      <div id="learning">
+        <FAQSection />
+      </div>
       <Footer />
     </main>
   );

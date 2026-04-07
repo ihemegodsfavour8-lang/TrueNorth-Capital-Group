@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Icons } from "@/components/ui/icons";
+import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 type FundRequest = {
     _id: string;
@@ -33,7 +34,7 @@ type FundingSettings = {
 };
 
 export default function CapitalPage() {
-    const [action, setAction] = useState<"add" | "withdraw" | "reinvest">("add");
+    const [action, setAction] = useState<"add" | "reinvest">("add");
     const [addFlowStep, setAddFlowStep] = useState<1 | 2 | 3>(1);
     const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
     const [amount, setAmount] = useState("");
@@ -71,6 +72,7 @@ export default function CapitalPage() {
 
     useEffect(() => {
         refresh();
+        const timer = window.setInterval(refresh, DASHBOARD_REFRESH_INTERVAL_MS);
         const loadFunding = async () => {
             const [walletRes, settingsRes] = await Promise.all([
                 fetch("/api/wallets/active", { cache: "no-store" }),
@@ -91,6 +93,7 @@ export default function CapitalPage() {
             }
         };
         loadFunding();
+        return () => window.clearInterval(timer);
     }, []);
 
     const formatCurrency = (val: number) =>
@@ -99,8 +102,8 @@ export default function CapitalPage() {
     const handleCopy = async (text: string) => {
         try {
             await navigator.clipboard.writeText(text);
-        } catch {
-            // ignore
+        } catch (error) {
+            void error;
         }
     };
 
@@ -111,8 +114,9 @@ export default function CapitalPage() {
             ? selectedNetwork
             : availableNetworks[0]?.network || "";
     const activeWallet = availableNetworks.find((w) => w.network === currentNetwork);
+    const fundingRequests = requests.filter((request) => request.action !== "withdraw");
 
-    const submitFundRequest = async (requestAction: "withdraw" | "reinvest", amountUsd: number) => {
+    const submitFundRequest = async (requestAction: "reinvest", amountUsd: number) => {
         setIsSubmitting(true);
         try {
             const res = await fetch("/api/fund-requests", {
@@ -215,6 +219,7 @@ export default function CapitalPage() {
             if (!res.ok) throw new Error(data.message || "Deposit submission failed");
             setTxHash("");
             setMessage({ type: "success", text: data.message || "Deposit submitted for admin review." });
+            await refresh();
         } catch (err: unknown) {
             setMessage({ type: "error", text: err instanceof Error ? err.message : "Deposit submission failed" });
         } finally {
@@ -243,6 +248,7 @@ export default function CapitalPage() {
             setReferenceId(String(data.referenceId || ""));
             setMessage({ type: "success", text: data.message || "E-transfer request submitted for admin review." });
             setIsEtransferSuccessOpen(true);
+            await refresh();
         } catch (err: unknown) {
             setMessage({ type: "error", text: err instanceof Error ? err.message : "E-transfer request failed" });
         } finally {
@@ -252,18 +258,16 @@ export default function CapitalPage() {
 
     return (
         <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-8 animate-fade-in relative min-h-full">
-            {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-white/10 pb-6">
                 <div>
                     <h1 className="text-3xl font-serif text-white tracking-wide mb-2">Fund Account</h1>
-                    <p className="text-neutral-400 text-sm tracking-widest uppercase">Add funds or request withdrawals</p>
+                    <p className="text-neutral-400 text-sm tracking-widest uppercase">Add funds or request reinvestment</p>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                {/* Form Area */}
                 <div className="lg:col-span-2 space-y-6">
-                    <div className="bg-qt-dark border border-white/5 rounded-sm p-8 shadow-soft">
+                    <div className="bg-qt-dark border border-white/5 rounded-sm p-5 shadow-soft sm:p-8">
                         <div className="flex gap-4 border-b border-white/5 pb-6 mb-6">
                             <button
                                 onClick={() => {
@@ -275,17 +279,6 @@ export default function CapitalPage() {
                                 className={`text-xs font-bold uppercase tracking-widest pb-2 border-b-2 transition-colors ${action === "add" ? "border-qt-gold text-qt-gold" : "border-transparent text-neutral-500 hover:text-white"}`}
                             >
                                 Invest
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setAction("withdraw");
-                                    setAddFlowStep(1);
-                                    setMessage(null);
-                                    setReferenceId(null);
-                                }}
-                                className={`text-xs font-bold uppercase tracking-widest pb-2 border-b-2 transition-colors ${action === "withdraw" ? "border-qt-gold text-qt-gold" : "border-transparent text-neutral-500 hover:text-white"}`}
-                            >
-                                Withdraw
                             </button>
                             <button
                                 onClick={() => {
@@ -306,7 +299,7 @@ export default function CapitalPage() {
                                 <button
                                     type="button"
                                     onClick={openDepositModal}
-                                    className="w-full bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-sm tracking-widest uppercase py-4 rounded-sm transition-colors"
+                                    className="btn-primary w-full"
                                 >
                                     Click to Make Deposit
                                 </button>
@@ -321,7 +314,7 @@ export default function CapitalPage() {
                                             type="number"
                                             required
                                             className="w-full h-14 pl-10 pr-4 rounded-sm border border-white/10 bg-qt-matte focus:border-qt-gold focus:ring-1 focus:ring-qt-gold outline-none text-white font-mono text-xl transition-colors"
-                                            placeholder="0.00"
+                                            placeholder="Amount"
                                             value={amount}
                                             onChange={(e) => setAmount(e.target.value)}
                                             disabled={isSubmitting}
@@ -332,7 +325,7 @@ export default function CapitalPage() {
                                 <button
                                     type="submit"
                                     disabled={isSubmitting}
-                                    className="w-full bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-sm tracking-widest uppercase py-4 rounded-sm transition-colors disabled:opacity-50"
+                                    className="btn-primary w-full"
                                 >
                                     Submit Request
                                 </button>
@@ -352,8 +345,8 @@ export default function CapitalPage() {
                     </div>
 
 
-                    <div className="bg-qt-dark border border-white/5 rounded-sm p-8 shadow-soft">
-                        <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
+                    <div className="bg-qt-dark border border-white/5 rounded-sm p-5 shadow-soft sm:p-8">
+                        <div className="flex flex-col gap-3 border-b border-white/10 pb-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
                             <h3 className="text-sm font-bold uppercase tracking-widest text-white">Request History</h3>
                             <button
                                 onClick={refresh}
@@ -364,7 +357,7 @@ export default function CapitalPage() {
                             </button>
                         </div>
 
-                        {requests.length === 0 ? (
+                        {fundingRequests.length === 0 ? (
                             <div className="text-neutral-500 text-sm">No requests yet.</div>
                         ) : (
                             <div className="w-full overflow-x-auto">
@@ -379,7 +372,7 @@ export default function CapitalPage() {
                                         </tr>
                                     </thead>
                                     <tbody className="text-sm">
-                                        {requests.map((r) => (
+                                        {fundingRequests.map((r) => (
                                             <tr key={r.referenceId} className="border-b border-white/5">
                                                 <td className="py-3 text-neutral-300 font-mono text-xs">
                                                     {new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })}
@@ -397,7 +390,6 @@ export default function CapitalPage() {
                     </div>
                 </div>
 
-                {/* Sidebar Info */}
                 <div className="space-y-6">
                     <div className="bg-qt-dark border border-white/5 rounded-sm p-6 shadow-soft">
                         <h4 className="text-xs font-bold uppercase tracking-widest text-qt-gold mb-4 border-b border-white/10 pb-4">Liquidity Profile</h4>
@@ -406,20 +398,16 @@ export default function CapitalPage() {
                                 <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold">Available Cash</p>
                                 <p className="text-xl font-serif text-white">{overview ? formatCurrency(overview.totalValue) : "—"}</p>
                             </div>
-                            <div>
-                                <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold">Next Distribution</p>
-                                <p className="text-xl font-serif text-white">—</p>
-                            </div>
                         </div>
                     </div>
 
                     <div className="bg-qt-dark border border-white/5 rounded-sm p-6 shadow-soft">
                         <h4 className="text-xs font-bold uppercase tracking-widest text-qt-gold mb-4 border-b border-white/10 pb-4">Capital Notice Guidelines</h4>
                         <p className="text-xs text-neutral-400 leading-relaxed mb-4">
-                            Withdrawals requested from the Discretionary Mandate require a standard 5-business day settlement period.
+                            Funding requests are reviewed by the operations team before updates appear on your account.
                         </p>
                         <p className="text-xs text-neutral-400 leading-relaxed">
-                            For withdrawals exceeding $500,000, please contact your relationship manager directly to optimize tax impact and execution strategy.
+                            For withdrawal requests, use the dedicated Withdrawal page in the dashboard navigation.
                         </p>
                     </div>
                 </div>
@@ -428,7 +416,7 @@ export default function CapitalPage() {
             {isDepositModalOpen ? (
                 <div className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm p-4 md:p-8">
                     <div className="max-w-4xl mx-auto h-full flex items-center justify-center">
-                        <div className="w-full max-h-[92vh] overflow-auto bg-gradient-to-b from-qt-dark to-qt-matte border border-white/10 rounded-2xl shadow-glass p-6 md:p-8">
+                        <div className="w-full max-h-[92vh] overflow-auto bg-gradient-to-b from-qt-dark to-qt-matte border border-white/10 rounded-2xl shadow-glass p-5 sm:p-6 md:p-8">
                             <div className="flex items-center justify-between mb-6 border-b border-white/10 pb-4">
                                 <div>
                                     <h3 className="text-xl md:text-2xl font-serif text-white">Deposit Funds</h3>
@@ -481,7 +469,7 @@ export default function CapitalPage() {
                                                 type="number"
                                                 required
                                                 className="w-full h-14 pl-10 pr-4 rounded-sm border border-white/10 bg-black/30 focus:border-qt-gold focus:ring-1 focus:ring-qt-gold outline-none text-white font-mono text-xl transition-colors"
-                                                placeholder="0.00"
+                                                placeholder="Amount"
                                                 value={amount}
                                                 onChange={(e) => setAmount(e.target.value)}
                                                 disabled={isSubmitting}
@@ -492,7 +480,7 @@ export default function CapitalPage() {
                                         <button
                                             type="button"
                                             onClick={handleContinueFromAmount}
-                                            className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-6 py-3 rounded-sm transition-colors"
+                                            className="btn-primary w-full sm:w-auto"
                                         >
                                             Continue
                                         </button>
@@ -536,18 +524,18 @@ export default function CapitalPage() {
                                         </button>
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-3">
+                                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                                         <button
                                             type="button"
                                             onClick={() => setAddFlowStep(1)}
-                                            className="text-xs font-bold uppercase tracking-widest text-neutral-500 hover:text-white transition-colors"
+                                            className="btn-secondary w-full sm:w-auto"
                                         >
                                             Back
                                         </button>
                                         <button
                                             type="button"
                                             onClick={handleContinueToDetails}
-                                            className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-6 py-3 rounded-sm transition-colors"
+                                            className="btn-primary w-full sm:w-auto"
                                         >
                                             Continue
                                         </button>
@@ -569,7 +557,7 @@ export default function CapitalPage() {
                                                         <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-2">
                                                             Cryptocurrency
                                                         </label>
-                                                        <div className="grid grid-cols-3 gap-2">
+                                                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                                                             {availableAssets.map((asset) => (
                                                                 <button
                                                                     key={asset}
@@ -579,7 +567,7 @@ export default function CapitalPage() {
                                                                         const firstNetwork = wallets.find((w) => w.asset === asset)?.network || "";
                                                                         setSelectedNetwork(firstNetwork);
                                                                     }}
-                                                                    className={`py-3 rounded border font-semibold tracking-wider transition-colors ${
+                                                                    className={`py-3 rounded border font-semibold tracking-wider transition-colors text-sm sm:text-base ${
                                                                         selectedAsset === asset
                                                                             ? "bg-qt-gold border-qt-gold text-black"
                                                                             : "bg-white/5 border-white/10 text-neutral-400 hover:border-white/30"
@@ -639,7 +627,7 @@ export default function CapitalPage() {
                                                         </div>
                                                         <div className="flex justify-center mb-6">
                                                             <div className="bg-white p-4 rounded-xl">
-                                                                <QRCodeSVG value={activeWallet.address} size={180} />
+                                                                <QRCodeSVG value={activeWallet.address} size={180} className="h-auto w-full max-w-[180px]" />
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center gap-2 bg-black/40 border border-white/5 p-3 rounded">
@@ -716,11 +704,11 @@ export default function CapitalPage() {
                                         </div>
                                     )}
 
-                                    <div className="flex items-center justify-between gap-3">
+                                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                                         <button
                                             type="button"
                                             onClick={() => setAddFlowStep(2)}
-                                            className="text-xs font-bold uppercase tracking-widest text-neutral-500 hover:text-white transition-colors"
+                                            className="btn-secondary w-full sm:w-auto"
                                         >
                                             Back
                                         </button>
@@ -729,7 +717,7 @@ export default function CapitalPage() {
                                                 type="button"
                                                 onClick={handleSubmitCryptoDeposit}
                                                 disabled={isSubmitting || !txHash.trim()}
-                                                className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-6 py-3 rounded-sm transition-colors disabled:opacity-50"
+                                                className="btn-primary w-full sm:w-auto"
                                             >
                                                 Submit Crypto Deposit
                                             </button>
@@ -738,7 +726,7 @@ export default function CapitalPage() {
                                                 type="button"
                                                 onClick={handleSubmitEtransferDeposit}
                                                 disabled={isSubmitting || !fundingSettings?.eTransferEmail}
-                                                className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-6 py-3 rounded-sm transition-colors disabled:opacity-50"
+                                                className="btn-primary w-full sm:w-auto"
                                             >
                                                 {isSubmitting ? "Submitting..." : "I have sent an e-transfer"}
                                             </button>
@@ -759,7 +747,7 @@ export default function CapitalPage() {
                             Your deposit is being processed.
                         </p>
                         <p className="text-sm text-neutral-300 mt-2">
-                            Please allow 30 minutes to 1 hour for the amount to reflect in your account balance.
+                            Your balance will update after the admin team confirms the deposit.
                         </p>
                         <div className="mt-5 bg-black/30 border border-white/10 rounded-lg p-4">
                             <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold">Reference Number</div>
@@ -769,7 +757,7 @@ export default function CapitalPage() {
                             <button
                                 type="button"
                                 onClick={() => setIsEtransferSuccessOpen(false)}
-                                className="bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase px-5 py-3 rounded-sm transition-colors"
+                                className="btn-primary"
                             >
                                 Done
                             </button>

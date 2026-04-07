@@ -55,6 +55,7 @@ export const authOptions: NextAuthOptions = {
                     id: user._id.toString(),
                     name: user.name,
                     email: user.email,
+                    role: user.role as string,
                 };
             },
         }),
@@ -69,6 +70,7 @@ export const authOptions: NextAuthOptions = {
                 token.id = user.id;
                 token.name = user.name;
                 token.email = user.email;
+                token.role = (user as typeof user & { role?: string }).role;
             }
             return token;
         },

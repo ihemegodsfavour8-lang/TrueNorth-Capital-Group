@@ -1,4 +1,4 @@
-# Quest Trade / TrustVest
+# TrueNorth Capital Group
 
 Production-style Next.js application with:
 - User onboarding + KYC

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Search, ChevronDown, Check, X, Info, Lock, Shield, Bell, MessageSquare, User, LogOut, PieChart, Briefcase, LineChart, FileText, CreditCard, BarChart, Settings, LayoutDashboard, Trash, Copy } from "lucide-react";
+import { Search, ChevronDown, Check, X, Info, Lock, Shield, Bell, MessageSquare, User, LogOut, PieChart, Briefcase, LineChart, FileText, CreditCard, BarChart, Settings, LayoutDashboard, Trash, Copy, Eye, EyeOff } from "lucide-react";
 
 export const Icons = {
     logo: (props: React.SVGProps<SVGSVGElement>) => (
@@ -42,4 +42,6 @@ export const Icons = {
     layoutDashboard: LayoutDashboard,
     trash: Trash,
     copy: Copy,
+    eye: Eye,
+    eyeOff: EyeOff,
 };

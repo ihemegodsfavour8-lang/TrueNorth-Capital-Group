@@ -28,8 +28,7 @@ export async function GET() {
     const investedCapital = Number(portfolio.investedCapital || 0);
     const unrealizedGain = Number(portfolio.unrealizedGain || 0);
     const annualizedReturn = Number(portfolio.annualizedReturn || 0);
-    const returnSinceInceptionPct =
-        investedCapital > 0 ? ((totalValue - investedCapital) / investedCapital) * 100 : 0;
+    const returnSinceInceptionPct = annualizedReturn;
 
     return NextResponse.json({
         totalValue,
@@ -39,4 +38,3 @@ export async function GET() {
         returnSinceInceptionPct,
     });
 }
-

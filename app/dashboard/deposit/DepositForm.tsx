@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { Icons } from "@/components/ui/icons";
 
@@ -12,16 +13,15 @@ interface Wallet {
 }
 
 export function DepositForm({ wallets }: { wallets: Wallet[] }) {
+    const router = useRouter();
     const [selectedAsset, setSelectedAsset] = useState<string>(wallets[0]?.asset || "");
     const [selectedNetwork, setSelectedNetwork] = useState<string>("");
     const [txHash, setTxHash] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
-    // Filter networks based on selected asset
     const availableNetworks = wallets.filter(w => w.asset === selectedAsset);
-    
-    // Auto-select network if none selected or if asset changed
+
     const currentNetwork = selectedNetwork && availableNetworks.find(n => n.network === selectedNetwork) 
         ? selectedNetwork 
         : availableNetworks[0]?.network || "";
@@ -30,7 +30,6 @@ export function DepositForm({ wallets }: { wallets: Wallet[] }) {
 
     const handleCopy = (text: string) => {
         navigator.clipboard.writeText(text);
-        // Could add a toast notification here
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -64,7 +63,8 @@ export function DepositForm({ wallets }: { wallets: Wallet[] }) {
                 type: "success",
                 text: res.status === 202 ? data.message || "Deposit submitted." : data.message || "Deposit submitted.",
             });
-            setTxHash(""); // Clear input on success
+            setTxHash("");
+            router.refresh();
         } catch (err: unknown) {
             setMessage({ type: 'error', text: err instanceof Error ? err.message : "Verification failed" });
         } finally {
@@ -73,21 +73,21 @@ export function DepositForm({ wallets }: { wallets: Wallet[] }) {
     };
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
             <div className="space-y-6">
-                <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-6">
+                <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-5 sm:p-6">
                     <h2 className="text-xl font-bold mb-6 text-white tracking-wide">1. Select Asset</h2>
                     
                     <div className="space-y-4">
                         <div>
                             <label className="block text-sm text-neutral-400 mb-2 font-medium">Cryptocurrency</label>
-                            <div className="grid grid-cols-3 gap-2">
+                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                                 {Array.from(new Set(wallets.map(w => w.asset))).map(asset => (
                                     <button
                                         key={asset}
                                         type="button"
                                         onClick={() => setSelectedAsset(asset)}
-                                        className={`py-3 rounded border font-semibold tracking-wider transition-colors ${selectedAsset === asset ? 'bg-qt-gold border-qt-gold text-black' : 'bg-white/5 border-white/10 text-neutral-400 hover:border-white/30'}`}
+                                        className={`py-3 rounded border font-semibold tracking-wider transition-colors text-sm sm:text-base ${selectedAsset === asset ? 'bg-qt-gold border-qt-gold text-black' : 'bg-white/5 border-white/10 text-neutral-400 hover:border-white/30'}`}
                                     >
                                         {asset}
                                     </button>
@@ -113,7 +113,7 @@ export function DepositForm({ wallets }: { wallets: Wallet[] }) {
                     </div>
                 </div>
 
-                <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-6">
+                <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-5 sm:p-6">
                     <h2 className="text-xl font-bold mb-6 text-white tracking-wide">3. Verify Deposit</h2>
                     <p className="text-sm text-neutral-400 mb-4">After sending the funds, please paste the Transaction Hash (TxID) below so our system can automatically verify and credit your account.</p>
                     
@@ -130,7 +130,7 @@ export function DepositForm({ wallets }: { wallets: Wallet[] }) {
                         <button
                             type="submit"
                             disabled={isSubmitting || !txHash.trim()}
-                            className="w-full bg-qt-gold text-black py-3 rounded font-bold uppercase tracking-widest hover:bg-yellow-500 transition-colors shadow-glow disabled:opacity-50 flex items-center justify-center"
+                            className="btn-primary w-full"
                         >
                             {isSubmitting ? (
                                 <span className="animate-spin mr-2">⏳</span>
@@ -149,13 +149,13 @@ export function DepositForm({ wallets }: { wallets: Wallet[] }) {
 
             <div>
                 {activeWallet && (
-                    <div className="bg-qt-dark border border-white/10 rounded-lg p-8 sticky top-24">
+                    <div className="bg-qt-dark border border-white/10 rounded-lg p-5 sm:p-8 md:sticky md:top-24">
                         <h2 className="text-xl font-bold mb-2 text-white text-center tracking-wide">2. Send Funds</h2>
                         <p className="text-sm text-neutral-500 text-center mb-8">Send exactly the amount you wish to invest to this <strong className="text-white">{activeWallet.asset} ({activeWallet.network})</strong> address.</p>
                         
                         <div className="flex justify-center mb-8">
                             <div className="bg-white p-4 rounded-xl shadow-2xl">
-                                <QRCodeSVG value={activeWallet.address} size={200} />
+                                <QRCodeSVG value={activeWallet.address} size={180} className="h-auto w-full max-w-[200px]" />
                             </div>
                         </div>
 

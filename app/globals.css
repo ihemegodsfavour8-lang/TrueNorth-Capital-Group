@@ -5,9 +5,169 @@
   .all-\[unset\] {
     all: unset;
   }
+
+  .btn-base,
+  .btn-primary {
+    align-items: center;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.75rem;
+    font-weight: 700;
+    gap: 0.5rem;
+    justify-content: center;
+    letter-spacing: 0.14em;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    text-transform: uppercase;
+    transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease, color 300ms ease, transform 300ms ease;
+  }
+
+  .btn-secondary,
+  .btn-danger,
+  .btn-ghost {
+    align-items: center;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.75rem;
+    font-weight: 700;
+    gap: 0.5rem;
+    justify-content: center;
+    letter-spacing: 0.14em;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    text-transform: uppercase;
+    transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease, color 300ms ease, transform 300ms ease;
+  }
+
+  .btn-primary {
+    background: #C6A75E;
+    border: 1px solid rgba(198, 167, 94, 0.7);
+    box-shadow: 0 0 28px rgba(255, 209, 102, 0.28);
+    color: #000;
+  }
+
+  .btn-primary:hover {
+    background: #FFD166;
+    transform: translateY(-2px);
+  }
+
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #C6A75E;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(198, 167, 94, 0.1);
+    border-color: #C6A75E;
+    color: #FFD166;
+    transform: translateY(-2px);
+  }
+
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+
+  .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fecaca;
+    transform: translateY(-2px);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #d4d4d4;
+  }
+
+  .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #C6A75E;
+  }
+
+  .btn-link {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: #C6A75E;
+    display: inline-flex;
+    font-size: 0.75rem;
+    font-weight: 700;
+    gap: 0.5rem;
+    justify-content: center;
+    letter-spacing: 0.14em;
+    min-height: 0;
+    padding: 0;
+    text-transform: uppercase;
+  }
+
+  .btn-link:hover {
+    color: #FFD166;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .btn-icon {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0.375rem;
+    color: #fff;
+    display: inline-flex;
+    height: 2.75rem;
+    justify-content: center;
+    padding: 0;
+    transition: background-color 300ms ease, border-color 300ms ease, color 300ms ease, transform 300ms ease;
+    width: 2.75rem;
+  }
+
+  .btn-icon:hover {
+    border-color: #C6A75E;
+    color: #C6A75E;
+  }
+
+  .btn-base:focus-visible,
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible,
+  .btn-danger:focus-visible,
+  .btn-ghost:focus-visible,
+  .btn-link:focus-visible,
+  .btn-icon:focus-visible {
+    outline: 2px solid #C6A75E;
+    outline-offset: 2px;
+  }
+
+  .btn-base:disabled,
+  .btn-primary:disabled,
+  .btn-secondary:disabled,
+  .btn-danger:disabled,
+  .btn-ghost:disabled,
+  .btn-link:disabled,
+  .btn-icon:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
 }
 
 @layer base {
+
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
 
   a,
   button,
@@ -230,5 +390,27 @@
   color: rgba(170, 191, 235, 0.72) !important;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  main > section,
+  main > div[id],
+  .dashboard-modern main > div,
+  .dashboard-modern main > section {
+    animation: fade-up 0.6s ease both;
+  }
 
-/* uniomportant  */
+  .dashboard-modern .shadow-soft,
+  .dashboard-modern .bg-qt-dark,
+  .dashboard-modern .bg-qt-matte {
+    transition: transform 220ms ease, border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
+  }
+
+  .dashboard-modern .shadow-soft:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-modern table {
+    min-width: 720px;
+  }
+}

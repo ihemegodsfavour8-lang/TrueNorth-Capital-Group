@@ -9,7 +9,7 @@ import { FormSubmitButton } from "@/components/ui/form-submit-button";
 
 export default async function AdminPortfolioPage() {
     if (!(await isAdminFromCookies())) {
-        redirect("/dashboard");
+        redirect("/admin/login");
     }
 
     await dbConnect();
@@ -100,14 +100,14 @@ export default async function AdminPortfolioPage() {
                                                     <input
                                                         name="month"
                                                         defaultValue={month}
-                                                        placeholder="March 2026"
+                                                        placeholder="Current period"
                                                         className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white text-sm outline-none focus:border-qt-gold"
                                                     />
                                                 </div>
                                                 <FormSubmitButton
                                                     label="Save Manager Meta"
                                                     pendingLabel="Saving..."
-                                                    className="md:col-span-3 bg-qt-gold text-black py-2 rounded font-bold uppercase tracking-widest hover:bg-yellow-500 transition-colors"
+                                                    className="btn-primary md:col-span-3"
                                                 />
                                             </form>
 
@@ -145,7 +145,7 @@ export default async function AdminPortfolioPage() {
                                                 <FormSubmitButton
                                                     label="Post Manager Update"
                                                     pendingLabel="Posting..."
-                                                    className="w-full border border-white/10 text-white py-2 rounded font-bold uppercase tracking-widest hover:border-qt-gold hover:text-qt-gold transition-colors"
+                                                    className="btn-secondary w-full"
                                                 />
                                             </form>
                                         </div>
@@ -178,7 +178,7 @@ export default async function AdminPortfolioPage() {
                                                 <FormSubmitButton
                                                     label="Save Allocations"
                                                     pendingLabel="Saving..."
-                                                    className="w-full bg-qt-gold text-black py-2 rounded font-bold uppercase tracking-widest hover:bg-yellow-500 transition-colors"
+                                                    className="btn-primary w-full"
                                                 />
                                             </form>
                                         </div>

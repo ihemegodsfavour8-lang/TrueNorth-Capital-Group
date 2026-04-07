@@ -5,7 +5,7 @@ import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
 import ImageKit from "imagekit";
 import KycDocument from "@/models/KycDocument";
-import { notifyAdminEvent } from "@/lib/notificationService";
+import { notifyEvent } from "@/lib/notifications/service";
 
 const imagekit = new ImageKit({
   publicKey: process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY || "your_public_key",
@@ -138,10 +138,15 @@ export async function POST(req: NextRequest) {
         const u = (await User.findById(userId).select("email name").lean()) as unknown as
             | { email?: string; name?: string }
             | null;
-        notifyAdminEvent(
-            "New KYC submission",
-            `A new KYC submission was received.\n\nName: ${String(u?.name || "—")}\nEmail: ${String(u?.email || "—")}\nUser ID: ${String(userId)}\n\nAdmin: /admin/kyc\n`
-        ).catch(() => null);
+        notifyEvent({
+            type: "admin_kyc_submitted",
+            user: {
+                id: String(userId),
+                name: String(u?.name || "—"),
+                email: String(u?.email || ""),
+            },
+            timestamp: new Date(),
+        });
 
         return NextResponse.json({ message: "Onboarding submitted successfully" }, { status: 200 });
 

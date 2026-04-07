@@ -4,7 +4,7 @@ import Deposit from "@/models/Deposit";
 import { getAuthUserIdFromCookies } from "@/lib/auth";
 import crypto from "crypto";
 import User from "@/models/User";
-import { notifyAdminEmail } from "@/lib/adminNotify";
+import { notifyEvent } from "@/lib/notifications/service";
 
 export async function POST(req: Request) {
     const userId = await getAuthUserIdFromCookies();
@@ -38,10 +38,19 @@ export async function POST(req: Request) {
     const u = (await User.findById(userId).select("email name").lean()) as unknown as
         | { email?: string; name?: string }
         | null;
-    notifyAdminEmail({
-        subject: "New e-transfer deposit request",
-        text: `A user submitted an e-transfer deposit request.\n\nName: ${String(u?.name || "—")}\nEmail: ${String(u?.email || "—")}\nUser ID: ${String(userId)}\nAmount (USD): ${String(amountUsd.toFixed(2))}\nReference: ${referenceId}\n${note ? `Note: ${note}\n` : ""}\nAdmin: /admin/deposits\n`,
-    }).catch(() => null);
+
+    notifyEvent({
+        type: "admin_deposit_submitted",
+        user: {
+            id: String(userId),
+            name: String(u?.name || "—"),
+            email: String(u?.email || ""),
+        },
+        amountUsd,
+        paymentMethod: "etransfer",
+        referenceId,
+        timestamp: new Date(),
+    });
 
     return NextResponse.json(
         { message: "E-transfer request submitted for admin approval.", depositId: String(deposit._id), referenceId },

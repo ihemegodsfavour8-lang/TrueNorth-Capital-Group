@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { APPROVED_COUNTRIES } from "@/lib/countries";
 
 const UserSchema = new mongoose.Schema({
     name: {
@@ -20,12 +21,17 @@ const UserSchema = new mongoose.Schema({
     },
     countryOfResidence: {
         type: String,
+        enum: {
+            values: APPROVED_COUNTRIES,
+            message: "Please select a valid country of residence",
+        },
+        trim: true,
     },
     password: {
         type: String,
         required: [true, "Please provide a password"],
         minlength: [6, "Password must be at least 6 characters"],
-        select: false, // Don't return password by default
+        select: false,
     },
     role: {
         type: String,
@@ -67,6 +73,15 @@ const UserSchema = new mongoose.Schema({
         hash: { type: String, select: false },
         expiresAt: Date,
         verifiedAt: Date,
+        lastSentAt: Date,
+    },
+    initialCapital: {
+        type: Number,
+        default: 0,
+    },
+    accountGrowth: {
+        type: Number,
+        default: 0,
     },
     createdAt: {
         type: Date,

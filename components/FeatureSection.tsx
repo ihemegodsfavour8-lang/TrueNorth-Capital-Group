@@ -2,33 +2,32 @@
 
 import { Icons } from "@/components/ui/icons";
 import Link from "next/link";
+import { APP_NAME } from "@/lib/branding";
 
 const FEATURES = [
-    "$0 commission trading",
+    "Commission-free trading",
     "Broad range of assets",
     "High-performance platforms",
-    "Transfer your account to Questrade for free",
+    "Transfer your account with no onboarding fee",
     "Dual currency accounts",
     "Our fees are lower than the other banks",
-    "Free Level 1 streaming data",
+    "Free real-time streaming data",
     "Seamless, secure deposits",
 ];
 
 export default function FeatureSection() {
     return (
-        <section className="bg-gradient-to-b from-qt-dark to-qt-darker py-24 lg:py-36 w-full relative overflow-hidden">
-            {/* Subtle background decoration */}
+        <section className="bg-gradient-to-b from-qt-dark to-qt-darker py-16 sm:py-24 lg:py-36 w-full relative overflow-hidden">
             <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-qt-gold/5 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
             <div className="container relative z-10 mx-auto px-4 lg:px-8 max-w-7xl">
-                <div className="flex flex-col lg:flex-row gap-16 lg:gap-24 items-center">
+                <div className="flex flex-col lg:flex-row gap-10 sm:gap-16 lg:gap-24 items-center">
 
-                    {/* Left Side: Headline */}
                     <div className="flex-1 max-w-2xl lg:pr-8">
-                        <h2 className="font-serif text-4xl lg:text-5xl leading-[1.15] text-white font-bold mb-8 tracking-tight">
-                            Why Questrade is the best platform for DIY Investors<sup className="text-xl">1</sup>
+                        <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl leading-[1.15] text-white font-bold mb-8 tracking-tight">
+                            Why {APP_NAME} is built for serious investors
                         </h2>
-                        <p className="text-xl text-neutral-400 mb-10 leading-relaxed font-light">
+                        <p className="text-lg sm:text-xl text-neutral-400 mb-10 leading-relaxed font-light">
                             Get ready to open an account and take charge of your financial future with Canada&apos;s highest rated trading platform.
                         </p>
                         <Link
@@ -40,9 +39,8 @@ export default function FeatureSection() {
                         </Link>
                     </div>
 
-                    {/* Right Side: Checklist */}
                     <div className="flex-1 w-full lg:max-w-xl">
-                        <div className="bg-black/50 backdrop-blur-lg rounded-3xl p-8 lg:p-10 shadow-soft border border-white/5 relative">
+                        <div className="bg-black/50 backdrop-blur-lg rounded-3xl p-6 shadow-soft border border-white/5 relative sm:p-8 lg:p-10">
                             <div className="absolute top-0 left-8 w-16 h-1 bg-qt-gold rounded-b-md" />
                             <ul className="space-y-6">
                                 {FEATURES.map((feature, idx) => (

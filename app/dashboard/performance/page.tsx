@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icons } from "@/components/ui/icons";
+import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 type PerformanceData = {
     totalValue: number;
@@ -33,6 +34,9 @@ export default function PerformancePage() {
             }
         };
         run();
+
+        const timer = window.setInterval(run, DASHBOARD_REFRESH_INTERVAL_MS);
+        return () => window.clearInterval(timer);
     }, []);
 
     const formatCurrency = (val: number) =>
@@ -69,7 +73,7 @@ export default function PerformancePage() {
                             <h2 className="text-3xl font-serif text-neutral-300 mt-4">{formatCurrency(data.investedCapital)}</h2>
                         </div>
                         <div className="bg-qt-matte border border-white/5 rounded-sm p-6 shadow-soft flex flex-col justify-between">
-                            <p className="text-[10px] text-neutral-400 uppercase tracking-widest font-bold">Annualized Return</p>
+                            <p className="text-[10px] text-neutral-400 uppercase tracking-widest font-bold">Growth</p>
                             <h2 className="text-3xl font-serif text-white mt-4">{data.annualizedReturn.toFixed(2)}%</h2>
                         </div>
                     </div>
@@ -94,7 +98,7 @@ export default function PerformancePage() {
                             </div>
                             <div className="bg-qt-matte border border-white/5 rounded-sm p-6">
                                 <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold mb-2">History</p>
-                                <p className="text-sm text-neutral-400">Time-series charts are available once daily snapshots are recorded.</p>
+                                <p className="text-sm text-neutral-400">Portfolio history updates when snapshots are available.</p>
                             </div>
                         </div>
                     </div>

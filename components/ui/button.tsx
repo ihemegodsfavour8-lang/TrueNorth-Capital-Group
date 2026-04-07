@@ -5,21 +5,21 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-qt-gold disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
+  "btn-base whitespace-nowrap [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
   {
     variants: {
       variant: {
-        default: "bg-qt-gold text-black hover:bg-qt-goldBright",
-        outline:
-          "border border-qt-gold text-qt-gold bg-transparent hover:bg-qt-gold/10",
-        ghost: "hover:text-qt-gold hover:bg-white/5",
-        link: "text-qt-gold hover:underline underline-offset-4",
+        default: "btn-primary",
+        outline: "btn-secondary",
+        ghost: "btn-ghost",
+        link: "btn-link",
+        destructive: "btn-danger",
       },
       size: {
-        default: "h-12 px-6 py-2",
-        sm: "h-10 px-4 text-xs",
-        lg: "h-14 px-8 text-base",
-        icon: "h-12 w-12",
+        default: "min-h-11 px-5",
+        sm: "min-h-9 px-4 text-[11px]",
+        lg: "min-h-14 px-8 text-sm",
+        icon: "h-11 min-h-11 w-11 px-0 py-0",
       },
     },
     defaultVariants: {

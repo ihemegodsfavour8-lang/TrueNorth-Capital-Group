@@ -8,7 +8,7 @@ import { isAdminFromCookies } from "@/lib/auth";
 
 export default async function AdminWalletsPage() {
     if (!(await isAdminFromCookies())) {
-        redirect("/dashboard");
+        redirect("/admin/login");
     }
     await dbConnect();
 
@@ -29,7 +29,7 @@ export default async function AdminWalletsPage() {
                 </Link>
             </div>
 
-            <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-6 mb-8">
+            <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-5 mb-8 sm:p-6">
                 <h2 className="text-xl font-bold mb-4">Add New Wallet</h2>
                 <form action={addWallet} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div>
@@ -46,12 +46,12 @@ export default async function AdminWalletsPage() {
                     </div>
                     <div className="md:col-span-2">
                         <label className="block text-sm text-neutral-400 mb-1">Wallet Address</label>
-                        <div className="flex gap-2">
+                        <div className="flex flex-col gap-2 sm:flex-row">
                             <input type="text" name="address" placeholder="Enter wallet address" required className="flex-1 bg-white/5 border border-white/10 rounded px-4 py-2 text-white outline-none focus:border-qt-gold font-mono text-sm" />
                             <FormSubmitButton
                                 label="Add"
                                 pendingLabel="Adding..."
-                                className="bg-qt-gold text-black px-6 py-2 rounded font-semibold hover:bg-yellow-500 transition-colors"
+                                className="btn-primary w-full sm:w-auto"
                             />
                         </div>
                     </div>
@@ -65,8 +65,8 @@ export default async function AdminWalletsPage() {
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {wallets.map((wallet) => (
-                            <div key={String(wallet._id)} className="bg-white/5 border border-white/10 rounded-lg p-6 relative group">
-                                <div className="flex justify-between items-start mb-4">
+                            <div key={String(wallet._id)} className="bg-white/5 border border-white/10 rounded-lg p-5 relative group sm:p-6">
+                                <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:justify-between sm:items-start">
                                     <div>
                                         <div className="flex items-center gap-2">
                                             <span className="text-2xl font-bold text-white">{wallet.asset}</span>
@@ -87,12 +87,12 @@ export default async function AdminWalletsPage() {
                                 <div className="bg-black/30 p-3 rounded border border-white/5 font-mono text-xs text-neutral-300 break-all mb-4">
                                     {wallet.address}
                                 </div>
-                                
+
                                 <form action={toggleWalletStatus.bind(null, String(wallet._id), !wallet.isActive)}>
                                     <FormSubmitButton
                                         label={wallet.isActive ? "Deactivate" : "Activate"}
                                         pendingLabel="Updating..."
-                                        className={`w-full py-2 rounded text-sm font-semibold transition-colors ${wallet.isActive ? 'bg-white/10 hover:bg-white/20 text-white' : 'bg-qt-gold hover:bg-yellow-500 text-black'}`}
+                                        className={`w-full ${wallet.isActive ? "btn-secondary" : "btn-primary"}`}
                                     />
                                 </form>
                             </div>

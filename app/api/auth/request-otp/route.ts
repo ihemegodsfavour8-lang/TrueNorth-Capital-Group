@@ -3,18 +3,10 @@ import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
 import { sendMail } from "@/lib/mailer";
+import { userOtpEmail } from "@/lib/notifications/templates/userTemplates";
 
-async function sendOtpEmail(params: { to: string; code: string; name?: string | null }) {
-    const greeting = params.name ? `Hi ${params.name},` : "Hi,";
-    const subject = "Your login verification code";
-    const text = `${greeting}\n\nYour verification code is: ${params.code}\n\nThis code expires in 10 minutes.\n`;
-
-    await sendMail({
-        to: params.to,
-        subject,
-        text,
-    });
-}
+const OTP_EXPIRY_MINUTES = 10;
+const OTP_RESEND_COOLDOWN_SECONDS = Number(process.env.OTP_RESEND_COOLDOWN_SECONDS || 30);
 
 export async function POST(req: Request) {
     const body = await req.json().catch(() => null);
@@ -36,9 +28,26 @@ export async function POST(req: Request) {
         return NextResponse.json({ message: "Invalid credentials" }, { status: 400 });
     }
 
+    const lastSentAt = user?.loginOtp?.lastSentAt
+        ? new Date(user.loginOtp.lastSentAt).getTime()
+        : null;
+    if (lastSentAt) {
+        const elapsedSeconds = Math.floor((Date.now() - lastSentAt) / 1000);
+        if (elapsedSeconds < OTP_RESEND_COOLDOWN_SECONDS) {
+            const retryAfterSeconds = OTP_RESEND_COOLDOWN_SECONDS - elapsedSeconds;
+            return NextResponse.json(
+                {
+                    message: `Please wait ${retryAfterSeconds} seconds before requesting another code.`,
+                    retryAfterSeconds,
+                },
+                { status: 429 }
+            );
+        }
+    }
+
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const hash = await bcrypt.hash(code, 12);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
     await User.updateOne(
         { _id: user._id },
         {
@@ -46,16 +55,40 @@ export async function POST(req: Request) {
                 "loginOtp.hash": hash,
                 "loginOtp.expiresAt": expiresAt,
                 "loginOtp.verifiedAt": null,
+                "loginOtp.lastSentAt": new Date(),
             },
         }
     );
 
-    await sendOtpEmail({ to: user.email, code, name: user.name });
+    try {
+        const otpEmail = userOtpEmail({
+            type: "user_otp",
+            user: { email: user.email, name: user.name },
+            code,
+        });
+        await sendMail({
+            to: user.email,
+            subject: otpEmail.subject,
+            text: otpEmail.text,
+            html: otpEmail.html,
+        });
+    } catch (error) {
+        console.error("OTP email send error:", error);
+        return NextResponse.json(
+            { message: "Unable to send verification code email. Please try again." },
+            { status: 500 }
+        );
+    }
 
     const includeDevOtp = process.env.NODE_ENV !== "production" || process.env.SHOW_DEV_OTP === "true";
 
     return NextResponse.json(
-        { message: "OTP sent", otp: includeDevOtp ? code : undefined },
+        {
+            message: "Verification code sent successfully.",
+            cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
+            expiresAt: expiresAt.toISOString(),
+            otp: includeDevOtp ? code : undefined,
+        },
         { status: 200 }
     );
 }

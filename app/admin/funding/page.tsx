@@ -32,7 +32,7 @@ async function save(formData: FormData) {
 
 export default async function AdminFundingPage() {
     if (!(await isAdminFromCookies())) {
-        redirect("/dashboard");
+        redirect("/admin/login");
     }
 
     await dbConnect();
@@ -66,7 +66,7 @@ export default async function AdminFundingPage() {
                             name="eTransferEmail"
                             defaultValue={String(settings?.eTransferEmail || "")}
                             className="w-full h-12 px-4 rounded-sm border border-white/10 bg-qt-matte focus:border-qt-gold focus:ring-1 focus:ring-qt-gold outline-none text-white transition-colors"
-                            placeholder="payments@trustvest.com"
+                            placeholder="payments@truenorthcapitalgroup.ca"
                         />
                     </div>
 
@@ -90,14 +90,14 @@ export default async function AdminFundingPage() {
                             name="eTransferAnswer"
                             defaultValue={String(settings?.eTransferAnswer || "")}
                             className="w-full h-12 px-4 rounded-sm border border-white/10 bg-qt-matte focus:border-qt-gold focus:ring-1 focus:ring-qt-gold outline-none text-white transition-colors"
-                            placeholder="TRUSTVEST"
+                            placeholder="TRUENORTH"
                         />
                     </div>
 
                     <FormSubmitButton
                         label="Save Settings"
                         pendingLabel="Saving..."
-                        className="w-full bg-qt-gold hover:bg-qt-goldBright text-black font-bold text-xs tracking-widest uppercase py-3 rounded-sm transition-colors"
+                        className="btn-primary w-full"
                     />
                 </form>
             </div>

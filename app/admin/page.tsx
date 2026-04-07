@@ -4,7 +4,7 @@ import { isAdminFromCookies } from "@/lib/auth";
 
 export default async function AdminHomePage() {
     if (!(await isAdminFromCookies())) {
-        redirect("/dashboard");
+        redirect("/admin/login");
     }
 
     return (

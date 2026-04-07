@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Icons } from "@/components/ui/icons";
+import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 type Holding = {
     _id: string;
@@ -35,6 +36,7 @@ export default function PortfolioPage() {
                 }
                 const data = await res.json();
                 setHoldings(Array.isArray(data) ? data : []);
+                setError("");
             } catch (err: unknown) {
                 setError(err instanceof Error ? err.message : "Failed to fetch holdings");
             } finally {
@@ -42,6 +44,9 @@ export default function PortfolioPage() {
             }
         };
         run();
+
+        const timer = window.setInterval(run, DASHBOARD_REFRESH_INTERVAL_MS);
+        return () => window.clearInterval(timer);
     }, []);
 
     const toggleRow = (id: string) => {
@@ -55,13 +60,12 @@ export default function PortfolioPage() {
 
     return (
         <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8 animate-fade-in relative min-h-full">
-            {/* Header */}
             <div className="flex items-end justify-between border-b border-white/10 pb-6">
                 <div>
                     <h1 className="text-3xl font-serif text-white tracking-wide mb-2">Detailed Holdings</h1>
                     <p className="text-neutral-400 text-sm tracking-widest uppercase">Portfolio Breakdown & Analysis</p>
                 </div>
-                <button className="hidden sm:flex items-center gap-2 border border-white/10 hover:border-qt-gold px-4 py-2 rounded-sm text-xs font-bold uppercase tracking-widest text-qt-gold transition-colors bg-white/5">
+                <button className="btn-secondary hidden sm:inline-flex">
                     <Icons.fileText className="w-4 h-4" /> Download PDF
                 </button>
             </div>
@@ -126,24 +130,21 @@ export default function PortfolioPage() {
                                         </td>
                                     </tr>
 
-                                    {/* Expanded Details Row */}
                                     {isExpanded && (
                                         <tr className="bg-qt-dark/50 border-b border-white/5">
                                             <td colSpan={7} className="p-0">
                                                 <div className="p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 border-l-2 border-qt-gold ml-4 my-4 animate-fade-in">
 
-                                                    {/* Summary */}
                                                     <div className="lg:col-span-1 space-y-4">
                                                         <h4 className="text-[10px] font-bold uppercase tracking-widest text-qt-gold">Investment Summary</h4>
                                                         <p className="text-sm text-neutral-300 leading-relaxed">
                                                             {asset.details?.summary || "—"}
                                                         </p>
-                                                        <button className="text-xs text-white hover:text-qt-gold transition-colors font-bold uppercase tracking-widest flex items-center gap-2 mt-4">
+                                                        <button className="btn-link mt-4">
                                                             View Full Prospectus <Icons.chevronDown className="w-3 h-3 -rotate-90" />
                                                         </button>
                                                     </div>
 
-                                                    {/* Metrics */}
                                                     <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-6">
                                                         <div>
                                                             <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-1">Risk Profile</p>
@@ -159,12 +160,9 @@ export default function PortfolioPage() {
                                                         </div>
                                                         <div>
                                                             <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-1">Performance</p>
-                                                            <div className="h-8 w-full mt-2 bg-gradient-to-r from-qt-matte to-white/5 border border-white/10 rounded-sm relative overflow-hidden flex items-end">
-                                                                {/* Mock mini sparkline */}
-                                                                <svg className="absolute bottom-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 20">
-                                                                    <path d="M0,20 L10,15 L20,18 L40,10 L60,12 L80,5 L100,2 L100,20 Z" fill="rgba(198, 167, 94, 0.1)" stroke="#C6A75E" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                                                                </svg>
-                                                            </div>
+                                                            <p className={`text-sm font-mono ${returnPct >= 0 ? "text-green-400" : "text-red-400"}`}>
+                                                                {returnPct >= 0 ? "+" : ""}{returnPct.toFixed(2)}%
+                                                            </p>
                                                         </div>
                                                     </div>
 

@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icons } from "@/components/ui/icons";
+import { APP_NAME } from "@/lib/branding";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -13,13 +14,25 @@ export default function LoginPage() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+    const [otpFeedback, setOtpFeedback] = useState<{ kind: "success" | "error" | "info"; message: string } | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [resendCooldown, setResendCooldown] = useState(0);
+    const [showAdminChoice, setShowAdminChoice] = useState(false);
+    const [adminDisplayName, setAdminDisplayName] = useState("");
 
     useEffect(() => {
-        if (status === "authenticated") {
-            router.push("/dashboard");
-        }
+        if (status !== "authenticated") return;
+        void fetch("/api/user/me")
+            .then((r) => r.json())
+            .then((user) => {
+                if (user?.role === "admin") {
+                    setAdminDisplayName(String(user?.name || user?.email || "Admin"));
+                    setShowAdminChoice(true);
+                } else {
+                    router.replace("/dashboard");
+                }
+            })
+            .catch(() => router.replace("/dashboard"));
     }, [status, router]);
 
     useEffect(() => {
@@ -35,13 +48,14 @@ export default function LoginPage() {
         return () => clearInterval(tick);
     }, []);
 
-    // Auth Flow State
     const [step, setStep] = useState<"credentials" | "2fa">("credentials");
     const [twoFactorCode, setTwoFactorCode] = useState("");
 
-    const requestOtp = async () => {
+    const requestOtp = async (opts?: { manual?: boolean }) => {
+        const manual = Boolean(opts?.manual);
         setIsLoading(true);
         setError("");
+        setOtpFeedback(null);
 
         try {
             const res = await fetch("/api/auth/request-otp", {
@@ -50,6 +64,17 @@ export default function LoginPage() {
                 body: JSON.stringify({ email, password }),
             });
             const data = await res.json().catch(() => ({}));
+            if (res.status === 429) {
+                const retryAfterSeconds = Number(data?.retryAfterSeconds || 30);
+                setResendCooldown(retryAfterSeconds > 0 ? retryAfterSeconds : 30);
+                setOtpFeedback({
+                    kind: "info",
+                    message:
+                        data?.message ||
+                        `Please wait ${retryAfterSeconds} seconds before requesting another code.`,
+                });
+                return false;
+            }
             if (!res.ok) {
                 throw new Error(data.message || "Authentication failed");
             }
@@ -58,10 +83,18 @@ export default function LoginPage() {
                 alert(`DEV OTP: ${data.otp}`);
             }
 
-            setResendCooldown(30);
+            const cooldownSeconds = Number(data?.cooldownSeconds || 30);
+            setResendCooldown(cooldownSeconds > 0 ? cooldownSeconds : 30);
+            setOtpFeedback({
+                kind: "success",
+                message: manual
+                    ? "A new verification code has been sent to your email. Please check your spam or junk folder if the code seems to be missing"
+                    : "A verification code has been sent to your email. Please check your spam or junk folder if the code seems to be missing",
+            });
             return true;
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : "Authentication failed");
+            const message = err instanceof Error ? err.message : "Authentication failed";
+            setOtpFeedback({ kind: "error", message });
             return false;
         } finally {
             setIsLoading(false);
@@ -70,7 +103,7 @@ export default function LoginPage() {
 
     const handleCredentialsSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const ok = await requestOtp();
+        const ok = await requestOtp({ manual: true });
         if (ok) setStep("2fa");
     };
 
@@ -78,6 +111,7 @@ export default function LoginPage() {
         e.preventDefault();
         setIsLoading(true);
         setError("");
+        setOtpFeedback(null);
 
         try {
             const verifyRes = await fetch("/api/auth/verify-otp", {
@@ -100,7 +134,14 @@ export default function LoginPage() {
                 throw new Error("Authentication failed");
             }
 
-            router.push("/dashboard");
+            const meRes = await fetch("/api/user/me");
+            const me = await meRes.json().catch(() => ({}));
+            if (me?.role === "admin") {
+                setAdminDisplayName(String(me?.name || me?.email || "Admin"));
+                setShowAdminChoice(true);
+            } else {
+                router.replace("/dashboard");
+            }
             router.refresh();
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : "Authentication failed");
@@ -112,18 +153,14 @@ export default function LoginPage() {
 
     return (
         <div className="min-h-screen bg-qt-matte flex flex-col justify-center items-center p-4 font-sans text-neutral-200">
-            {/* Minimal Logo */}
             <Link href="/" className="mb-10 flex items-center justify-center">
                 <div className="flex items-center gap-2">
                     <Icons.logo className="h-8 text-qt-gold" />
-                    <span className="font-serif font-bold text-xl tracking-widest text-white uppercase">TrustVest</span>
+                    <span className="font-serif text-sm tracking-[0.06em] text-white sm:text-base">{APP_NAME}</span>
                 </div>
             </Link>
 
-            {/* Login Card */}
             <div className="w-full max-w-md bg-qt-dark rounded-sm p-8 lg:p-12 shadow-soft border-t border-qt-gold/20 relative overflow-hidden animate-fade-in">
-
-                {/* Header Section */}
                 <div className="text-center mb-10">
                     <div className="inline-flex items-center gap-2 justify-center mb-4">
                         <Icons.lock className="w-4 h-4 text-qt-gold" />
@@ -138,50 +175,72 @@ export default function LoginPage() {
                     </div>
                 )}
 
+                {otpFeedback && (
+                    <div
+                        className={`p-4 rounded-sm text-sm font-medium mb-6 border ${otpFeedback.kind === "success"
+                                ? "bg-green-900/10 text-green-300 border-green-700/40"
+                                : otpFeedback.kind === "info"
+                                    ? "bg-blue-900/10 text-blue-300 border-blue-700/40"
+                                    : "bg-red-900/10 text-red-400 border-red-900/30"
+                            }`}
+                    >
+                        {otpFeedback.message}
+                    </div>
+                )}
+
                 {step === "credentials" ? (
-                    <form onSubmit={handleCredentialsSubmit} className="space-y-6">
-                        <div>
-                            <label className="block text-xs font-bold tracking-wider text-neutral-400 uppercase mb-2" htmlFor="email">
-                                Email / Client ID
-                            </label>
-                            <input
-                                id="email"
-                                type="text"
-                                required
-                                className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte focus:bg-black focus:ring-1 focus:ring-qt-gold focus:border-qt-gold transition-all outline-none text-white font-medium placeholder-neutral-700"
-                                placeholder="Enter your Client ID"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                disabled={isLoading}
-                            />
-                        </div>
-
-                        <div>
-                            <div className="flex justify-between items-center mb-2">
-                                <label className="block text-xs font-bold tracking-wider text-neutral-400 uppercase" htmlFor="password">
-                                    Password
+                    <>
+                        <form onSubmit={handleCredentialsSubmit} className="space-y-6">
+                            <div>
+                                <label className="block text-xs font-bold tracking-wider text-neutral-400 uppercase mb-2" htmlFor="email">
+                                    Email / Client ID
                                 </label>
+                                <input
+                                    id="email"
+                                    type="text"
+                                    required
+                                    className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte focus:bg-black focus:ring-1 focus:ring-qt-gold focus:border-qt-gold transition-all outline-none text-white font-medium placeholder-neutral-700"
+                                    placeholder="Enter your Client ID"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    disabled={isLoading}
+                                />
                             </div>
-                            <input
-                                id="password"
-                                type="password"
-                                required
-                                className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte focus:bg-black focus:ring-1 focus:ring-qt-gold focus:border-qt-gold transition-all outline-none text-white font-medium placeholder-neutral-700 tracking-widest"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                disabled={isLoading}
-                            />
-                        </div>
 
-                        <button
-                            type="submit"
-                            className="w-full h-12 mt-4 text-sm font-bold tracking-widest uppercase bg-qt-gold hover:bg-qt-goldBright text-black rounded-sm transition-all duration-300 disabled:opacity-50"
-                            disabled={isLoading}
-                        >
-                            {isLoading ? "Authenticating..." : "Sign In"}
-                        </button>
-                    </form>
+                            <div>
+                                <div className="flex justify-between items-center mb-2">
+                                    <label className="block text-xs font-bold tracking-wider text-neutral-400 uppercase" htmlFor="password">
+                                        Password
+                                    </label>
+                                </div>
+                                <input
+                                    id="password"
+                                    type="password"
+                                    required
+                                    className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte focus:bg-black focus:ring-1 focus:ring-qt-gold focus:border-qt-gold transition-all outline-none text-white font-medium placeholder-neutral-700 tracking-widest"
+                                    placeholder="••••••••"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    disabled={isLoading}
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="btn-primary mt-4 w-full"
+                                disabled={isLoading}
+                            >
+                                {isLoading ? "Authenticating..." : "Sign In"}
+                            </button>
+                        </form>
+
+                        <div className="mt-6 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-4 text-center text-sm text-neutral-400">
+                            New to {APP_NAME}?{" "}
+                            <Link href="/signup" className="font-semibold text-qt-gold transition-colors hover:text-white">
+                                Create an account
+                            </Link>
+                        </div>
+                    </>
                 ) : (
                     <form onSubmit={handle2FASubmit} className="space-y-6 animate-fade-in relative">
                         <div className="text-center mb-6">
@@ -209,7 +268,7 @@ export default function LoginPage() {
 
                         <button
                             type="submit"
-                            className="w-full h-12 mt-4 text-sm font-bold tracking-widest uppercase bg-qt-gold hover:bg-qt-goldBright text-black rounded-sm transition-all duration-300 disabled:opacity-50"
+                            className="btn-primary mt-4 w-full"
                             disabled={isLoading}
                         >
                             {isLoading ? "Verifying..." : "Verify & Access"}
@@ -228,11 +287,19 @@ export default function LoginPage() {
                         <div className="text-center mt-4">
                             <button
                                 type="button"
-                                onClick={requestOtp}
+                                onClick={() => {
+                                    void requestOtp({ manual: true });
+                                }}
                                 disabled={isLoading || resendCooldown > 0}
                                 className="text-xs font-bold uppercase tracking-widest text-neutral-500 hover:text-white transition-colors disabled:opacity-50"
                             >
-                                {resendCooldown > 0 ? `Resend OTP (${resendCooldown}s)` : "Resend OTP"}
+                                {isLoading
+                                    ? "Sending..."
+                                    : resendCooldown > 0
+                                        ? `Resend OTP (${resendCooldown}s)`
+                                        : otpFeedback?.kind === "error"
+                                            ? "Retry OTP Send"
+                                            : "Resend OTP"}
                             </button>
                         </div>
                     </form>
@@ -252,6 +319,51 @@ export default function LoginPage() {
             <div className="mt-8 text-neutral-600 text-xs text-center max-w-lg">
                 <p>This is a secure private portal. Unauthorized access is strictly prohibited. Activity is monitored and logged.</p>
             </div>
+
+            {showAdminChoice ? (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+                    <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-gradient-to-b from-qt-dark to-qt-matte p-6 shadow-glass">
+                        <div className="mb-6 flex items-center gap-3 border-b border-white/10 pb-4">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-qt-gold/30 bg-qt-gold/10 text-qt-gold">
+                                <Icons.shield className="h-5 w-5" />
+                            </div>
+                            <div>
+                                <h2 className="font-serif text-xl text-white">Choose Dashboard</h2>
+                                <p className="text-xs uppercase tracking-widest text-neutral-500">
+                                    Signed in as {adminDisplayName}
+                                </p>
+                            </div>
+                        </div>
+
+                        <p className="mb-6 text-sm leading-relaxed text-neutral-300">
+                            This account has admin access. Where would you like to go?
+                        </p>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowAdminChoice(false);
+                                    router.replace("/admin");
+                                }}
+                                className="btn-primary w-full"
+                            >
+                                Admin Dashboard
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowAdminChoice(false);
+                                    router.replace("/dashboard");
+                                }}
+                                className="btn-secondary w-full"
+                            >
+                                User Dashboard
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
         </div>
     );
 }

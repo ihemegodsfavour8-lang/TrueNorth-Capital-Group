@@ -1,15 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import OnboardingStartPage from "@/app/onboarding/start/page";
 
 export default function SignupPage() {
-    const router = useRouter();
-    useEffect(() => {
-        router.replace("/onboarding/start");
-    }, [router]);
-
-    return (
-        null
-    );
+    return <OnboardingStartPage />;
 }

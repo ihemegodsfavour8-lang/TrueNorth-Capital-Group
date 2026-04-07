@@ -11,7 +11,44 @@ import Deposit from "@/models/Deposit";
 import FundRequest from "@/models/FundRequest";
 import Holding from "@/models/Holding";
 import KycDocument from "@/models/KycDocument";
-import { notifyUserAccountDeleted, notifyUserAccountSuspension } from "@/lib/notificationService";
+import { notifyEvent, maybeNotifyProfitAlert } from "@/lib/notifications/service";
+import PortfolioConfig from "@/models/PortfolioConfig";
+
+function toFiniteNumber(value: unknown, fallback = 0) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+}
+
+function calculateGrowthPercent(totalValue: number, accountBalance: number, unrealizedGain: number) {
+    const portfolioValue = totalValue - accountBalance;
+    return portfolioValue > 0 ? (unrealizedGain / portfolioValue) * 100 : 0;
+}
+
+export async function setGlobalProfitRate(rate: number) {
+    if (!(await isAdminFromCookies())) return;
+    if (!Number.isFinite(rate)) return;
+    await dbConnect();
+    await PortfolioConfig.findOneAndUpdate(
+        {},
+        { $set: { globalProfitRate: rate } },
+        { upsert: true }
+    );
+    revalidatePath("/admin/users");
+}
+
+export async function setUserGrowth(params: {
+    userId: string;
+    accountGrowth: number;
+    initialCapital: number;
+}) {
+    if (!(await isAdminFromCookies())) return;
+    await dbConnect();
+    await User.findByIdAndUpdate(params.userId, {
+        accountGrowth: params.accountGrowth,
+        initialCapital: params.initialCapital,
+    });
+    revalidatePath("/admin/users");
+}
 
 export async function updateUserRole(userId: string, role: "user" | "admin") {
     if (!(await isAdminFromCookies())) return;
@@ -41,21 +78,66 @@ export async function setUserPortfolioBalances(params: {
     if (!(await isAdminFromCookies())) return;
     await dbConnect();
 
+    const totalValue = toFiniteNumber(params.totalValue);
+    const investedCapital = toFiniteNumber(params.investedCapital);
+    const unrealizedGain = toFiniteNumber(params.unrealizedGain);
+    const calculatedGrowth = calculateGrowthPercent(totalValue, investedCapital, unrealizedGain);
+    const annualizedReturn = toFiniteNumber(params.annualizedReturn, calculatedGrowth);
+
     await Portfolio.findOneAndUpdate(
         { userId: params.userId },
         {
             userId: params.userId,
-            totalValue: params.totalValue,
-            investedCapital: params.investedCapital,
-            unrealizedGain: params.unrealizedGain,
-            annualizedReturn: params.annualizedReturn,
+            totalValue,
+            investedCapital,
+            unrealizedGain,
+            annualizedReturn,
             lastUpdated: new Date(),
         },
         { upsert: true }
     );
 
+    // Check profit alert threshold whenever portfolio is updated
+    const user = (await User.findById(params.userId).select("email name").lean()) as unknown as
+        | { email?: string; name?: string }
+        | null;
+    if (user?.email) {
+        maybeNotifyProfitAlert({
+            user: {
+                id: params.userId,
+                name: String(user.name || ""),
+                email: String(user.email),
+            },
+            currentValue: totalValue,
+            investedCapital,
+        });
+    }
+
     revalidatePath("/admin/users");
     revalidatePath("/dashboard");
+}
+
+export async function setUserPortfolioBalancesFromForm(formData: FormData) {
+    const userId = String(formData.get("userId") || "");
+    if (!userId) return;
+
+    const totalValue = toFiniteNumber(formData.get("totalValue"));
+    const investedCapital = toFiniteNumber(formData.get("investedCapital"));
+    const unrealizedGain = toFiniteNumber(formData.get("unrealizedGain"));
+    const calculatedGrowth = calculateGrowthPercent(totalValue, investedCapital, unrealizedGain);
+    const growthInput = formData.get("annualizedReturn");
+    const annualizedReturn =
+        growthInput === null || String(growthInput).trim() === ""
+            ? calculatedGrowth
+            : toFiniteNumber(growthInput, calculatedGrowth);
+
+    await setUserPortfolioBalances({
+        userId,
+        totalValue,
+        investedCapital,
+        unrealizedGain,
+        annualizedReturn,
+    });
 }
 
 export async function createAdminAdjustment(params: { userId: string; amountUsd: number; memo: string }) {
@@ -67,15 +149,13 @@ export async function createAdminAdjustment(params: { userId: string; amountUsd:
 
     const portfolio = await Portfolio.findOne({ userId: params.userId });
     if (portfolio) {
-        portfolio.totalValue += amountUsd;
-        portfolio.investedCapital += amountUsd;
-        portfolio.unrealizedGain = portfolio.totalValue - portfolio.investedCapital;
+        portfolio.investedCapital = Number(portfolio.investedCapital || 0) + amountUsd;
         portfolio.lastUpdated = new Date();
         await portfolio.save();
     } else {
         await Portfolio.create({
             userId: params.userId,
-            totalValue: amountUsd,
+            totalValue: 0,
             investedCapital: amountUsd,
             unrealizedGain: 0,
             annualizedReturn: 0,
@@ -98,7 +178,18 @@ export async function createAdminAdjustment(params: { userId: string; amountUsd:
     revalidatePath("/dashboard");
 }
 
-export async function setUserSuspended(userId: string, suspended: boolean) {
+export async function createAdminAdjustmentFromForm(formData: FormData) {
+    const userId = String(formData.get("userId") || "");
+    if (!userId) return;
+
+    await createAdminAdjustment({
+        userId,
+        amountUsd: toFiniteNumber(formData.get("amountUsd"), Number.NaN),
+        memo: String(formData.get("memo") || ""),
+    });
+}
+
+export async function setUserSuspended(userId: string, suspended: boolean, reason?: string) {
     if (!(await isAdminFromCookies())) return;
     await dbConnect();
     const user = (await User.findByIdAndUpdate(
@@ -108,11 +199,28 @@ export async function setUserSuspended(userId: string, suspended: boolean) {
     )
         .select("email name")
         .lean()) as unknown as { email?: string; name?: string } | null;
+
     if (user?.email) {
-        notifyUserAccountSuspension({
-            user: { email: String(user.email), name: user.name },
-            suspended,
-        }).catch(() => null);
+        if (suspended) {
+            notifyEvent({
+                type: "user_account_suspended",
+                user: {
+                    id: userId,
+                    name: String(user.name || ""),
+                    email: String(user.email),
+                },
+                reason: reason || undefined,
+            });
+        } else {
+            notifyEvent({
+                type: "user_account_restored",
+                user: {
+                    id: userId,
+                    name: String(user.name || ""),
+                    email: String(user.email),
+                },
+            });
+        }
     }
     revalidatePath("/admin/users");
 }
@@ -129,6 +237,18 @@ export async function deleteUserAccount(params: { userId: string; confirm: strin
     if (!user) return;
     if (user.role === "admin") return;
 
+    // Send deletion email before removing the record
+    if (user.email) {
+        notifyEvent({
+            type: "user_account_deleted",
+            user: {
+                id: params.userId,
+                name: String(user.name || ""),
+                email: String(user.email),
+            },
+        });
+    }
+
     await Promise.all([
         Portfolio.deleteOne({ userId: params.userId }),
         Transaction.deleteMany({ userId: params.userId }),
@@ -139,12 +259,6 @@ export async function deleteUserAccount(params: { userId: string; confirm: strin
     ]);
 
     await User.deleteOne({ _id: params.userId });
-
-    if (user.email) {
-        notifyUserAccountDeleted({
-            user: { email: String(user.email), name: user.name },
-        }).catch(() => null);
-    }
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/transactions");

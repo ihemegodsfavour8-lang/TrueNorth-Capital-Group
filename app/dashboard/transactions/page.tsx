@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Icons } from "@/components/ui/icons";
+import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 interface TransactionData {
     id?: string;
@@ -22,10 +23,11 @@ export default function TransactionsPage() {
     useEffect(() => {
         const fetchTransactions = async () => {
             try {
-                const res = await fetch("/api/dashboard/transactions");
+                const res = await fetch("/api/dashboard/transactions", { cache: "no-store" });
                 if (res.ok) {
                     const data = await res.json();
                     setTransactions(data);
+                    setError("");
                 } else {
                     const errData = await res.json();
                     setError(errData.message || "Failed to fetch transactions");
@@ -38,6 +40,8 @@ export default function TransactionsPage() {
         };
 
         fetchTransactions();
+        const timer = window.setInterval(fetchTransactions, DASHBOARD_REFRESH_INTERVAL_MS);
+        return () => window.clearInterval(timer);
     }, []);
 
     const formatCurrency = (val: number) => {
@@ -55,23 +59,14 @@ export default function TransactionsPage() {
 
     return (
         <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8 animate-fade-in relative min-h-full">
-            {/* Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-white/10 pb-6 gap-4">
                 <div>
                     <h1 className="text-3xl font-serif text-white tracking-wide mb-2">Transaction Ledger</h1>
                     <p className="text-neutral-400 text-sm tracking-widest uppercase">Capital flows & settlements</p>
                 </div>
-                <div className="flex items-center gap-4">
-                    <select className="bg-qt-dark border border-white/10 text-white text-xs font-bold uppercase tracking-widest p-2 rounded-sm outline-none focus:border-qt-gold transition-colors">
-                        <option>Last 6 Months</option>
-                        <option>2025 YTD</option>
-                        <option>2024</option>
-                        <option>All History</option>
-                    </select>
-                    <button className="flex items-center gap-2 border border-white/10 hover:border-qt-gold px-4 py-2 rounded-sm text-xs font-bold uppercase tracking-widest text-qt-gold transition-colors bg-white/5">
-                        <Icons.fileText className="w-4 h-4" /> Export CSV
-                    </button>
-                </div>
+                <button className="btn-secondary">
+                    <Icons.fileText className="w-4 h-4" /> Export CSV
+                </button>
             </div>
 
             {error ? (
@@ -81,7 +76,6 @@ export default function TransactionsPage() {
                 </div>
             ) : (
                 <>
-                    {/* Ledger Table */}
                     <div className="w-full overflow-x-auto bg-qt-dark border border-white/5 rounded-sm shadow-soft">
                         <table className="w-full text-left border-collapse">
                             <thead>
@@ -125,21 +119,6 @@ export default function TransactionsPage() {
                         </table>
                     </div>
 
-                    {/* Pagination Mock */}
-                    <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-neutral-500 pt-4 cursor-pointer">
-                        <button className="hover:text-white transition-colors flex items-center gap-1">
-                            <Icons.chevronDown className="w-4 h-4 rotate-90" /> Previous
-                        </button>
-                        <div className="flex gap-4">
-                            <span className="text-qt-gold">1</span>
-                            <span className="hover:text-white transition-colors">2</span>
-                            <span className="hover:text-white transition-colors">3</span>
-                            <span>...</span>
-                        </div>
-                        <button className="hover:text-white transition-colors flex items-center gap-1">
-                            Next <Icons.chevronDown className="w-4 h-4 -rotate-90" />
-                        </button>
-                    </div>
                 </>
             )}
         </div>

@@ -5,6 +5,7 @@ import { isAdminFromCookies } from "@/lib/auth";
 import User from "@/models/User";
 import Transaction from "@/models/Transaction";
 import { adminCreateTransaction, adminReverseTransaction } from "./actions";
+import { FormSubmitButton } from "@/components/ui/form-submit-button";
 
 type AdminTxn = {
     refId: string;
@@ -19,7 +20,7 @@ type AdminTxn = {
 
 export default async function AdminTransactionsPage() {
     if (!(await isAdminFromCookies())) {
-        redirect("/dashboard");
+        redirect("/admin/login");
     }
 
     await dbConnect();
@@ -72,7 +73,7 @@ export default async function AdminTransactionsPage() {
                 </Link>
             </div>
 
-            <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-6 mb-8">
+            <div className="bg-qt-dark/50 border border-white/10 rounded-lg p-5 mb-8 sm:p-6">
                 <h2 className="text-xl font-bold mb-4 uppercase tracking-widest">Create Transaction</h2>
                 <form action={async (formData) => {
                     "use server";
@@ -116,11 +117,13 @@ export default async function AdminTransactionsPage() {
                     </div>
                     <div>
                         <label className="block text-sm text-neutral-400 mb-1">Memo</label>
-                        <div className="flex gap-2">
+                        <div className="flex flex-col gap-2 sm:flex-row">
                             <input name="asset" placeholder="Reason / memo" className="flex-1 bg-white/5 border border-white/10 rounded px-4 py-2 text-white outline-none focus:border-qt-gold text-sm" />
-                            <button type="submit" className="bg-qt-gold text-black px-6 py-2 rounded font-semibold hover:bg-yellow-500 transition-colors">
-                                Create
-                            </button>
+                            <FormSubmitButton
+                                label="Create"
+                                pendingLabel="Creating..."
+                                className="btn-primary w-full sm:w-auto"
+                            />
                         </div>
                     </div>
                 </form>
@@ -166,9 +169,11 @@ export default async function AdminTransactionsPage() {
                                                     "use server";
                                                     await adminReverseTransaction(txn.refId);
                                                 }}>
-                                                    <button type="submit" className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors">
-                                                        Reverse
-                                                    </button>
+                                                    <FormSubmitButton
+                                                        label="Reverse"
+                                                        pendingLabel="Reversing..."
+                                                        className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors"
+                                                    />
                                                 </form>
                                             ) : (
                                                 <span className="text-xs text-neutral-600">—</span>

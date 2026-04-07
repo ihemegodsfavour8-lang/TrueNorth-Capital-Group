@@ -4,6 +4,7 @@ type SendMailPayload = {
     to: string | string[];
     subject: string;
     text: string;
+    html?: string;
 };
 
 let transporter: nodemailer.Transporter | null = null;
@@ -71,5 +72,6 @@ export async function sendMail(payload: SendMailPayload) {
         to: payload.to,
         subject: payload.subject,
         text: payload.text,
+        ...(payload.html ? { html: payload.html } : {}),
     });
 }
