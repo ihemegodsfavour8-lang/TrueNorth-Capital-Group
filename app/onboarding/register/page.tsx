@@ -8,6 +8,8 @@ import { CountrySelect } from "@/components/ui/country-select";
 import { APP_NAME, STORAGE_KEYS } from "@/lib/branding";
 import { APPROVED_COUNTRIES, detectCountryFromLocale } from "@/lib/countries";
 
+const normalizeEmail = (value: string) => value.toLowerCase().trim();
+
 export default function OnboardingRegisterPage() {
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
@@ -49,12 +51,13 @@ export default function OnboardingRegisterPage() {
 
         setIsLoading(true);
         try {
+            const normalizedEmail = normalizeEmail(form.email);
             const res = await fetch("/api/auth/signup", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    name: form.name,
-                    email: form.email,
+                    name: form.name.trim(),
+                    email: normalizedEmail,
                     countryOfResidence: form.countryOfResidence,
                     password: form.password,
                 }),
@@ -64,9 +67,9 @@ export default function OnboardingRegisterPage() {
 
             sessionStorage.setItem(
                 STORAGE_KEYS.onboardingCredentials,
-                JSON.stringify({ email: form.email, password: form.password })
+                JSON.stringify({ email: normalizedEmail, password: form.password })
             );
-            router.push(`/onboarding/verify?email=${encodeURIComponent(form.email)}`);
+            router.push(`/onboarding/verify?email=${encodeURIComponent(normalizedEmail)}`);
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : "Registration failed");
         } finally {

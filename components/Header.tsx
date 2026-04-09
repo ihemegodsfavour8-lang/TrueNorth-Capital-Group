@@ -54,14 +54,6 @@ export default function Header() {
                 </nav>
 
                 <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-5">
-                    <button
-                        type="button"
-                        className="btn-icon hidden sm:inline-flex"
-                        aria-label="Search"
-                    >
-                        <Icons.search className="h-5 w-5" />
-                    </button>
-
                     {session ? (
                         <div className="flex items-center gap-2 sm:gap-4">
                             <Link

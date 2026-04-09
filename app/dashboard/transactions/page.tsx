@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { Icons } from "@/components/ui/icons";
-import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 interface TransactionData {
     id?: string;
@@ -40,8 +39,6 @@ export default function TransactionsPage() {
         };
 
         fetchTransactions();
-        const timer = window.setInterval(fetchTransactions, DASHBOARD_REFRESH_INTERVAL_MS);
-        return () => window.clearInterval(timer);
     }, []);
 
     const formatCurrency = (val: number) => {

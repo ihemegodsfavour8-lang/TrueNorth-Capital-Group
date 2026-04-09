@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Icons } from "@/components/ui/icons";
-import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 type PerformanceData = {
     totalValue: number;
@@ -34,9 +33,6 @@ export default function PerformancePage() {
             }
         };
         run();
-
-        const timer = window.setInterval(run, DASHBOARD_REFRESH_INTERVAL_MS);
-        return () => window.clearInterval(timer);
     }, []);
 
     const formatCurrency = (val: number) =>

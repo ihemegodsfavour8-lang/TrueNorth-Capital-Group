@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import { Icons } from "@/components/ui/icons";
-import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 type Holding = {
     _id: string;
@@ -44,9 +43,6 @@ export default function PortfolioPage() {
             }
         };
         run();
-
-        const timer = window.setInterval(run, DASHBOARD_REFRESH_INTERVAL_MS);
-        return () => window.clearInterval(timer);
     }, []);
 
     const toggleRow = (id: string) => {

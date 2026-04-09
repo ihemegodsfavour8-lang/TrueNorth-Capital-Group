@@ -1,7 +1,6 @@
 "use server";
 
 import crypto from "crypto";
-import { revalidatePath } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import { isAdminFromCookies } from "@/lib/auth";
 import User from "@/models/User";
@@ -13,6 +12,8 @@ import Holding from "@/models/Holding";
 import KycDocument from "@/models/KycDocument";
 import { notifyEvent, maybeNotifyProfitAlert } from "@/lib/notifications/service";
 import PortfolioConfig from "@/models/PortfolioConfig";
+import { DEFAULT_GLOBAL_PROFIT_RATE } from "@/lib/portfolio/engine";
+import { revalidateFinancialPaths } from "@/lib/revalidate-financial-paths";
 
 function toFiniteNumber(value: unknown, fallback = 0) {
     const n = Number(value);
@@ -33,7 +34,7 @@ export async function setGlobalProfitRate(rate: number) {
         { $set: { globalProfitRate: rate } },
         { upsert: true }
     );
-    revalidatePath("/admin/users");
+    revalidateFinancialPaths();
 }
 
 export async function setUserGrowth(params: {
@@ -43,18 +44,40 @@ export async function setUserGrowth(params: {
 }) {
     if (!(await isAdminFromCookies())) return;
     await dbConnect();
-    await User.findByIdAndUpdate(params.userId, {
+    const updatedUser = await User.findByIdAndUpdate(params.userId, {
         accountGrowth: params.accountGrowth,
         initialCapital: params.initialCapital,
-    });
-    revalidatePath("/admin/users");
+    }, { new: true }).lean() as { _id: unknown; initialCapital?: number; accountGrowth?: number } | null;
+
+    const existingPortfolio = await Portfolio.findOne({ userId: params.userId }).lean() as
+        | { _id: unknown }
+        | null;
+
+    if (!existingPortfolio && updatedUser) {
+        const config = await PortfolioConfig.findOne({}).lean() as { globalProfitRate?: number } | null;
+        const initialCapital = toFiniteNumber(updatedUser.initialCapital);
+        const accountGrowth = toFiniteNumber(updatedUser.accountGrowth);
+        const globalProfitRate = toFiniteNumber(config?.globalProfitRate, DEFAULT_GLOBAL_PROFIT_RATE);
+        const totalValue = initialCapital * (1 + accountGrowth) * (1 + globalProfitRate);
+
+        await Portfolio.create({
+            userId: params.userId,
+            totalValue,
+            investedCapital: initialCapital,
+            unrealizedGain: totalValue - initialCapital,
+            annualizedReturn: initialCapital > 0 ? ((totalValue / initialCapital) - 1) * 100 : 0,
+            lastUpdated: new Date(),
+        });
+    }
+
+    revalidateFinancialPaths();
 }
 
 export async function updateUserRole(userId: string, role: "user" | "admin") {
     if (!(await isAdminFromCookies())) return;
     await dbConnect();
     await User.findByIdAndUpdate(userId, { role });
-    revalidatePath("/admin/users");
+    revalidateFinancialPaths();
 }
 
 export async function updateUserOnboardingStatus(
@@ -64,8 +87,7 @@ export async function updateUserOnboardingStatus(
     if (!(await isAdminFromCookies())) return;
     await dbConnect();
     await User.findByIdAndUpdate(userId, { onboardingStatus });
-    revalidatePath("/admin/users");
-    revalidatePath("/admin/kyc");
+    revalidateFinancialPaths(["/admin/kyc"]);
 }
 
 export async function setUserPortfolioBalances(params: {
@@ -113,8 +135,7 @@ export async function setUserPortfolioBalances(params: {
         });
     }
 
-    revalidatePath("/admin/users");
-    revalidatePath("/dashboard");
+    revalidateFinancialPaths();
 }
 
 export async function setUserPortfolioBalancesFromForm(formData: FormData) {
@@ -173,9 +194,7 @@ export async function createAdminAdjustment(params: { userId: string; amountUsd:
         isPositive: amountUsd > 0,
     });
 
-    revalidatePath("/admin/users");
-    revalidatePath("/admin/transactions");
-    revalidatePath("/dashboard");
+    revalidateFinancialPaths();
 }
 
 export async function createAdminAdjustmentFromForm(formData: FormData) {
@@ -222,7 +241,7 @@ export async function setUserSuspended(userId: string, suspended: boolean, reaso
             });
         }
     }
-    revalidatePath("/admin/users");
+    revalidateFinancialPaths();
 }
 
 export async function deleteUserAccount(params: { userId: string; confirm: string }) {
@@ -260,7 +279,5 @@ export async function deleteUserAccount(params: { userId: string; confirm: strin
 
     await User.deleteOne({ _id: params.userId });
 
-    revalidatePath("/admin/users");
-    revalidatePath("/admin/transactions");
-    revalidatePath("/admin/kyc");
+    revalidateFinancialPaths(["/admin/kyc"]);
 }

@@ -17,9 +17,10 @@ export const authOptions: NextAuthOptions = {
                     throw new Error("Invalid credentials");
                 }
 
+                const email = String(credentials.email).toLowerCase().trim();
                 await dbConnect();
 
-                const user = await User.findOne({ email: credentials.email }).select("+password loginOtp suspendedAt");
+                const user = await User.findOne({ email }).select("+password loginOtp suspendedAt");
 
                 if (!user) {
                     throw new Error("No user found with this email");

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Icons } from "@/components/ui/icons";
-import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 type FundRequest = {
     _id: string;
@@ -51,8 +50,7 @@ export default function WithdrawalPage() {
 
     useEffect(() => {
         refresh();
-        const timer = window.setInterval(refresh, DASHBOARD_REFRESH_INTERVAL_MS);
-        return () => window.clearInterval(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const handleSubmit = async (event: React.FormEvent) => {

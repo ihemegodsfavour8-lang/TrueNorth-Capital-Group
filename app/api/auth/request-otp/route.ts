@@ -17,15 +17,29 @@ export async function POST(req: Request) {
         return NextResponse.json({ message: "Missing credentials" }, { status: 400 });
     }
 
+    if (!email.includes("@")) {
+        return NextResponse.json(
+            { message: "Please enter the email address used for your account." },
+            { status: 400 }
+        );
+    }
+
     await dbConnect();
-    const user = await User.findOne({ email }).select("+password");
+    const user = await User.findOne({ email }).select("+password suspendedAt");
     if (!user) {
-        return NextResponse.json({ message: "Invalid credentials" }, { status: 400 });
+        return NextResponse.json(
+            { message: "No account was found for that email. Please create an account first." },
+            { status: 400 }
+        );
+    }
+
+    if (user.suspendedAt) {
+        return NextResponse.json({ message: "Account suspended" }, { status: 403 });
     }
 
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) {
-        return NextResponse.json({ message: "Invalid credentials" }, { status: 400 });
+        return NextResponse.json({ message: "Invalid email or password" }, { status: 400 });
     }
 
     const lastSentAt = user?.loginOtp?.lastSentAt

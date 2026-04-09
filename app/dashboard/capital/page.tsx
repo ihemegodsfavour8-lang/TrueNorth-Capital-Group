@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Icons } from "@/components/ui/icons";
-import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 type FundRequest = {
     _id: string;
@@ -70,9 +69,8 @@ export default function CapitalPage() {
         }
     };
 
+    // One-time: load wallets and funding settings
     useEffect(() => {
-        refresh();
-        const timer = window.setInterval(refresh, DASHBOARD_REFRESH_INTERVAL_MS);
         const loadFunding = async () => {
             const [walletRes, settingsRes] = await Promise.all([
                 fetch("/api/wallets/active", { cache: "no-store" }),
@@ -93,7 +91,11 @@ export default function CapitalPage() {
             }
         };
         loadFunding();
-        return () => window.clearInterval(timer);
+    }, []);
+
+    useEffect(() => {
+        refresh();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const formatCurrency = (val: number) =>

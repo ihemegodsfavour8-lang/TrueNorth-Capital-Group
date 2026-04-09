@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Icons } from "@/components/ui/icons";
-import { DASHBOARD_REFRESH_INTERVAL_MS } from "@/lib/refresh";
 
 type AssetId = "stocks" | "bonds" | "crypto" | "reits" | "gold";
 
@@ -120,12 +119,8 @@ export default function DashboardOverviewPage() {
         };
 
         fetchPortfolio();
-        const timer = window.setInterval(fetchPortfolio, DASHBOARD_REFRESH_INTERVAL_MS);
 
-        return () => {
-            cancelled = true;
-            window.clearInterval(timer);
-        };
+        return () => { cancelled = true; };
     }, []);
 
     const portfolioHistory = useMemo(() => (snapshot ? buildPortfolioHistory(snapshot) : []), [snapshot]);

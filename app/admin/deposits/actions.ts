@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import { isAdminFromCookies } from "@/lib/auth";
 import Deposit from "@/models/Deposit";
@@ -8,6 +7,7 @@ import Portfolio from "@/models/Portfolio";
 import Transaction from "@/models/Transaction";
 import User from "@/models/User";
 import { notifyEvent } from "@/lib/notifications/service";
+import { revalidateFinancialPaths } from "@/lib/revalidate-financial-paths";
 
 export async function approveDeposit(depositId: string) {
     if (!(await isAdminFromCookies())) return;
@@ -21,6 +21,7 @@ export async function approveDeposit(depositId: string) {
     const userId = String(deposit.userId);
 
     const portfolio = await Portfolio.findOne({ userId });
+    const userRecord = await User.findById(userId);
     let updatedBalance = amountUsd;
     if (portfolio) {
         portfolio.totalValue += amountUsd;
@@ -37,6 +38,11 @@ export async function approveDeposit(depositId: string) {
             unrealizedGain: 0,
             annualizedReturn: 0,
         });
+    }
+
+    if (userRecord) {
+        userRecord.initialCapital = Math.max(0, Number(userRecord.initialCapital || 0) + amountUsd);
+        await userRecord.save();
     }
 
     await Transaction.create({
@@ -69,9 +75,7 @@ export async function approveDeposit(depositId: string) {
         });
     }
 
-    revalidatePath("/admin/deposits");
-    revalidatePath("/admin/transactions");
-    revalidatePath("/dashboard");
+    revalidateFinancialPaths();
 }
 
 export async function rejectDeposit(depositId: string) {
@@ -100,5 +104,5 @@ export async function rejectDeposit(depositId: string) {
         });
     }
 
-    revalidatePath("/admin/deposits");
+    revalidateFinancialPaths();
 }

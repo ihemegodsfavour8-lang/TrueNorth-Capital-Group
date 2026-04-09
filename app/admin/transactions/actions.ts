@@ -1,11 +1,11 @@
 "use server";
 
 import crypto from "crypto";
-import { revalidatePath } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import { isAdminFromCookies } from "@/lib/auth";
 import Transaction from "@/models/Transaction";
 import Portfolio from "@/models/Portfolio";
+import { revalidateFinancialPaths } from "@/lib/revalidate-financial-paths";
 
 export async function adminCreateTransaction(params: {
     userId: string;
@@ -49,9 +49,7 @@ export async function adminCreateTransaction(params: {
         isPositive: params.isPositive,
     });
 
-    revalidatePath("/admin/transactions");
-    revalidatePath("/admin/users");
-    revalidatePath("/dashboard");
+    revalidateFinancialPaths();
 }
 
 export async function adminReverseTransaction(refId: string) {
@@ -83,8 +81,5 @@ export async function adminReverseTransaction(refId: string) {
         isPositive: signed > 0,
     });
 
-    revalidatePath("/admin/transactions");
-    revalidatePath("/admin/users");
-    revalidatePath("/dashboard");
+    revalidateFinancialPaths();
 }
-

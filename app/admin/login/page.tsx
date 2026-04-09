@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Icons } from "@/components/ui/icons";
 import { APP_NAME } from "@/lib/branding";
 
+const normalizeEmail = (value: string) => value.toLowerCase().trim();
+
 export default function AdminLoginPage() {
     const router = useRouter();
     const { status } = useSession();
@@ -52,10 +54,11 @@ export default function AdminLoginPage() {
         setError("");
         setOtpFeedback(null);
         try {
+            const normalizedEmail = normalizeEmail(email);
             const res = await fetch("/api/auth/request-otp", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ email: normalizedEmail, password }),
             });
             const data = await res.json().catch(() => ({}));
 
@@ -106,10 +109,11 @@ export default function AdminLoginPage() {
         setOtpFeedback(null);
 
         try {
+            const normalizedEmail = normalizeEmail(email);
             const verifyRes = await fetch("/api/auth/verify-otp", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, code: twoFactorCode }),
+                body: JSON.stringify({ email: normalizedEmail, code: twoFactorCode }),
             });
             const verifyData = await verifyRes.json().catch(() => ({}));
             if (!verifyRes.ok) {
@@ -117,7 +121,7 @@ export default function AdminLoginPage() {
             }
 
             const result = await signIn("credentials", {
-                email,
+                email: normalizedEmail,
                 password,
                 redirect: false,
             });

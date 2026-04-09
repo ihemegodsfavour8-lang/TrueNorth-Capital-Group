@@ -8,6 +8,8 @@ import Link from "next/link";
 import { Icons } from "@/components/ui/icons";
 import { APP_NAME } from "@/lib/branding";
 
+const normalizeEmail = (value: string) => value.toLowerCase().trim();
+
 export default function LoginPage() {
     const router = useRouter();
     const { status } = useSession();
@@ -38,7 +40,7 @@ export default function LoginPage() {
     useEffect(() => {
         if (email) return;
         const prefill = new URLSearchParams(window.location.search).get("email");
-        if (prefill) setEmail(prefill);
+        if (prefill) setEmail(normalizeEmail(prefill));
     }, [email]);
 
     useEffect(() => {
@@ -58,10 +60,11 @@ export default function LoginPage() {
         setOtpFeedback(null);
 
         try {
+            const normalizedEmail = normalizeEmail(email);
             const res = await fetch("/api/auth/request-otp", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ email: normalizedEmail, password }),
             });
             const data = await res.json().catch(() => ({}));
             if (res.status === 429) {
@@ -114,10 +117,11 @@ export default function LoginPage() {
         setOtpFeedback(null);
 
         try {
+            const normalizedEmail = normalizeEmail(email);
             const verifyRes = await fetch("/api/auth/verify-otp", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, code: twoFactorCode }),
+                body: JSON.stringify({ email: normalizedEmail, code: twoFactorCode }),
             });
             const verifyData = await verifyRes.json().catch(() => ({}));
             if (!verifyRes.ok) {
@@ -125,7 +129,7 @@ export default function LoginPage() {
             }
 
             const res = await signIn("credentials", {
-                email,
+                email: normalizedEmail,
                 password,
                 redirect: false,
             });
@@ -193,14 +197,15 @@ export default function LoginPage() {
                         <form onSubmit={handleCredentialsSubmit} className="space-y-6">
                             <div>
                                 <label className="block text-xs font-bold tracking-wider text-neutral-400 uppercase mb-2" htmlFor="email">
-                                    Email / Client ID
+                                    Email Address
                                 </label>
                                 <input
                                     id="email"
-                                    type="text"
+                                    type="email"
                                     required
+                                    autoComplete="email"
                                     className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte focus:bg-black focus:ring-1 focus:ring-qt-gold focus:border-qt-gold transition-all outline-none text-white font-medium placeholder-neutral-700"
-                                    placeholder="Enter your Client ID"
+                                    placeholder="you@example.com"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     disabled={isLoading}

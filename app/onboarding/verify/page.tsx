@@ -8,6 +8,7 @@ import { Icons } from "@/components/ui/icons";
 import { APP_NAME, STORAGE_KEYS } from "@/lib/branding";
 
 type OtpFeedbackKind = "success" | "error" | "info";
+const normalizeEmail = (value: string) => value.toLowerCase().trim();
 
 export default function OnboardingVerifyPage() {
     const router = useRouter();
@@ -24,7 +25,7 @@ export default function OnboardingVerifyPage() {
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
-        setEmail(params.get("email") || "");
+        setEmail(normalizeEmail(params.get("email") || ""));
         try {
             let fallbackKey: string | null = null;
             for (let i = 0; i < sessionStorage.length; i += 1) {
@@ -39,7 +40,7 @@ export default function OnboardingVerifyPage() {
                 (fallbackKey ? sessionStorage.getItem(fallbackKey) : null);
             if (raw) {
                 const parsed = JSON.parse(raw) as { email?: string; password?: string };
-                if (!params.get("email") && parsed?.email) setEmail(parsed.email);
+                if (!params.get("email") && parsed?.email) setEmail(normalizeEmail(parsed.email));
                 if (parsed?.password) setPassword(parsed.password);
             }
         } catch {
@@ -57,13 +58,16 @@ export default function OnboardingVerifyPage() {
     const requestOtp = useCallback(async (opts?: { manual?: boolean }) => {
         const manual = Boolean(opts?.manual);
         if (!email || !password) {
-            setOtpFeedback({
-                kind: "error",
-                message: "Email and password are required before requesting a verification code.",
-            });
-            setOtpRequestState("error");
+            if (manual) {
+                setOtpFeedback({
+                    kind: "error",
+                    message: "Email and password are required before requesting a verification code.",
+                });
+                setOtpRequestState("error");
+            }
             return false;
         }
+        const normalizedEmail = normalizeEmail(email);
         setError("");
         setOtpFeedback(null);
         setDevOtp(null);
@@ -72,7 +76,7 @@ export default function OnboardingVerifyPage() {
             const res = await fetch("/api/auth/request-otp", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ email: normalizedEmail, password }),
             });
             const data = await res.json().catch(() => ({}));
             if (res.status === 429) {
@@ -96,7 +100,7 @@ export default function OnboardingVerifyPage() {
             setOtpRequested(true);
             sessionStorage.setItem(
                 STORAGE_KEYS.onboardingCredentials,
-                JSON.stringify({ email, password })
+                JSON.stringify({ email: normalizedEmail, password })
             );
             setOtpFeedback({
                 kind: "success",
@@ -128,18 +132,19 @@ export default function OnboardingVerifyPage() {
         setError("");
 
         try {
+            const normalizedEmail = normalizeEmail(email);
             if (!otpRequested) {
                 throw new Error("Please request an OTP first.");
             }
             const verifyRes = await fetch("/api/auth/verify-otp", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, code }),
+                body: JSON.stringify({ email: normalizedEmail, code }),
             });
             const verifyData = await verifyRes.json().catch(() => ({}));
             if (!verifyRes.ok) throw new Error(verifyData.message || "Invalid OTP");
 
-            const res = await signIn("credentials", { email, password, redirect: false });
+            const res = await signIn("credentials", { email: normalizedEmail, password, redirect: false });
             if (res?.error) throw new Error("Authentication failed");
 
             router.push("/onboarding/kyc");

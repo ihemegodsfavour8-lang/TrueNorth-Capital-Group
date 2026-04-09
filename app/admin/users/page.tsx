@@ -84,7 +84,23 @@ export default async function AdminUsersPage() {
         });
     }
 
+    const globalProfitRate = portfolioConfig?.globalProfitRate ?? DEFAULT_GLOBAL_PROFIT_RATE;
     const rows: AdminUserRow[] = users.map((u) => ({
+        portfolio: portfolioByUserId.get(String(u._id)) ?? (() => {
+            const initialCapital = Number(u.initialCapital ?? 0);
+            const accountGrowth = Number(u.accountGrowth ?? 0);
+            const derivedTotalValue = initialCapital * (1 + accountGrowth) * (1 + globalProfitRate);
+            if (derivedTotalValue <= 0 && initialCapital <= 0) {
+                return null;
+            }
+
+            return {
+                totalValue: derivedTotalValue,
+                investedCapital: initialCapital,
+                unrealizedGain: derivedTotalValue - initialCapital,
+                annualizedReturn: initialCapital > 0 ? ((derivedTotalValue / initialCapital) - 1) * 100 : 0,
+            };
+        })(),
         _id: String(u._id),
         name: u.name,
         email: u.email,
@@ -94,10 +110,8 @@ export default async function AdminUsersPage() {
         suspendedAt: u.suspendedAt ? u.suspendedAt.toISOString() : null,
         initialCapital: Number(u.initialCapital ?? 0),
         accountGrowth: Number(u.accountGrowth ?? 0),
-        portfolio: portfolioByUserId.get(String(u._id)) ?? null,
     }));
 
-    const globalProfitRate = portfolioConfig?.globalProfitRate ?? DEFAULT_GLOBAL_PROFIT_RATE;
     const formatPortfolioNumber = (value: number | null | undefined) => Number(value ?? 0).toFixed(2);
 
     return (
