@@ -180,8 +180,8 @@ export default function OnboardingRegisterPage() {
                                 className="mt-1"
                             />
                             <span>
-                                I agree to <Link href="#" className="text-qt-gold transition-colors hover:text-white">Terms</Link> and{" "}
-                                <Link href="#" className="text-qt-gold transition-colors hover:text-white">Privacy Policy</Link>
+                                I agree to <Link href="/terms" className="text-qt-gold transition-colors hover:text-white">Terms</Link> and{" "}
+                                <Link href="/privacy" className="text-qt-gold transition-colors hover:text-white">Privacy Policy</Link>
                             </span>
                         </label>
 

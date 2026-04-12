@@ -92,8 +92,8 @@ export default function OnboardingStartPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-t border-white/10 px-8 py-5 text-[11px] uppercase tracking-[0.18em] text-neutral-400 sm:px-10 lg:px-12">
-                        <Link href="#" className="transition-colors hover:text-white">Terms</Link>
-                        <Link href="#" className="transition-colors hover:text-white">Privacy</Link>
+                        <Link href="/terms" className="transition-colors hover:text-white">Terms</Link>
+                        <Link href="/privacy" className="transition-colors hover:text-white">Privacy</Link>
                     </div>
                 </section>
             </main>

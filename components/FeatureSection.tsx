@@ -34,7 +34,7 @@ export default function FeatureSection() {
                             href="/signup"
                             className="inline-flex items-center text-qt-gold font-bold hover:text-qt-goldBright transition-colors group text-lg"
                         >
-                            Explore our products
+                            Start your journey here
                             <span className="ml-2 group-hover:translate-x-1.5 transition-transform duration-300">›</span>
                         </Link>
                     </div>

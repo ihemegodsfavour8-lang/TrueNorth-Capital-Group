@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/branding";
+import Link from "next/link";
 
 export default function PremiumBenefitsSection() {
     return (
@@ -15,14 +16,14 @@ export default function PremiumBenefitsSection() {
                             Professional Grade
                         </div>
                         <h2 className="font-serif text-3xl sm:text-4xl lg:text-6xl leading-[1.1] font-bold mb-6 tracking-tight">
-                             Explore premium client benefits with {APP_NAME}
+                            Explore premium client benefits with {APP_NAME}
                         </h2>
                         <p className="text-lg lg:text-xl text-gray-400 mb-10 leading-relaxed font-light">
                             Access exclusive investment opportunities, professionally managed portfolios, and institutional-grade strategies tailored for long-term capital growth.
                         </p>
-                        <Button size="lg" className="w-full sm:w-auto">
-                            Learn more
-                        </Button>
+                        <Link href="/platform">
+                            <Button>Learn More</Button>
+                        </Link>
                     </div>
 
                     <div className="flex-1 w-full space-y-5">

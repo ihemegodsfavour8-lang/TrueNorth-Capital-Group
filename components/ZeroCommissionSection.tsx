@@ -26,7 +26,7 @@ export default function ZeroCommissionSection() {
                             <div className="absolute top-0 right-8 w-24 h-1 bg-gradient-to-r from-qt-gold to-qt-goldBright rounded-b-md" />
 
                             <h3 className="text-2xl sm:text-3xl font-serif text-white mb-10 tracking-tight font-semibold">
-                                Transparent Pricing
+                                Institutional Pricing Model
                             </h3>
 
                             <ul className="space-y-7">

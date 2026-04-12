@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 export default function SecuritiesLendingSection() {
     return (
@@ -99,7 +100,9 @@ export default function SecuritiesLendingSection() {
                             long-term capital growth and disciplined risk management.
                         </p>
 
-                        <Button className="w-full sm:w-auto">Learn More</Button>
+                        <Link href="/income-strategies">
+                            <Button>Learn More</Button>
+                        </Link>
                     </div>
                 </div>
             </div>

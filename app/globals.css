@@ -20,7 +20,8 @@
     min-height: 2.75rem;
     padding: 0.5rem 1.25rem;
     text-transform: uppercase;
-    transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease, color 300ms ease, transform 300ms ease;
+    transition: background-color 300ms ease, border-color 300ms ease,
+      box-shadow 300ms ease, color 300ms ease, transform 300ms ease;
   }
 
   .btn-secondary,
@@ -38,31 +39,44 @@
     min-height: 2.75rem;
     padding: 0.5rem 1.25rem;
     text-transform: uppercase;
-    transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease, color 300ms ease, transform 300ms ease;
+    transition: background-color 300ms ease, border-color 300ms ease,
+      box-shadow 300ms ease, color 300ms ease, transform 300ms ease;
   }
 
   .btn-primary {
-    background: #C6A75E;
+    background: #c6a75e;
     border: 1px solid rgba(198, 167, 94, 0.7);
     box-shadow: 0 0 28px rgba(255, 209, 102, 0.28);
     color: #000;
   }
 
   .btn-primary:hover {
-    background: #FFD166;
+    background: #ffd166;
     transform: translateY(-2px);
+  }
+
+  .card-premium {
+    @apply border border-white/10 bg-[#111] p-6 rounded-lg hover:border-qt-gold/40 transition cursor-pointer;
+  }
+
+  .card-premium h3 {
+    @apply font-semibold text-lg mb-2;
+  }
+
+  .card-premium p {
+    @apply text-sm text-neutral-400;
   }
 
   .btn-secondary {
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #C6A75E;
+    color: #c6a75e;
   }
 
   .btn-secondary:hover {
     background: rgba(198, 167, 94, 0.1);
-    border-color: #C6A75E;
-    color: #FFD166;
+    border-color: #c6a75e;
+    color: #ffd166;
     transform: translateY(-2px);
   }
 
@@ -86,7 +100,7 @@
 
   .btn-ghost:hover {
     background: rgba(255, 255, 255, 0.05);
-    color: #C6A75E;
+    color: #c6a75e;
   }
 
   .btn-link {
@@ -94,7 +108,7 @@
     background: transparent;
     border: 0;
     border-radius: 0;
-    color: #C6A75E;
+    color: #c6a75e;
     display: inline-flex;
     font-size: 0.75rem;
     font-weight: 700;
@@ -107,7 +121,7 @@
   }
 
   .btn-link:hover {
-    color: #FFD166;
+    color: #ffd166;
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -122,13 +136,14 @@
     height: 2.75rem;
     justify-content: center;
     padding: 0;
-    transition: background-color 300ms ease, border-color 300ms ease, color 300ms ease, transform 300ms ease;
+    transition: background-color 300ms ease, border-color 300ms ease,
+      color 300ms ease, transform 300ms ease;
     width: 2.75rem;
   }
 
   .btn-icon:hover {
-    border-color: #C6A75E;
-    color: #C6A75E;
+    border-color: #c6a75e;
+    color: #c6a75e;
   }
 
   .btn-base:focus-visible,
@@ -138,7 +153,7 @@
   .btn-ghost:focus-visible,
   .btn-link:focus-visible,
   .btn-icon:focus-visible {
-    outline: 2px solid #C6A75E;
+    outline: 2px solid #c6a75e;
     outline-offset: 2px;
   }
 
@@ -155,7 +170,6 @@
 }
 
 @layer base {
-
   html,
   body {
     max-width: 100%;
@@ -259,7 +273,6 @@
 }
 
 @keyframes shimmer {
-
   0%,
   90%,
   to {
@@ -379,7 +392,8 @@
 }
 
 .dashboard-modern .shadow-soft {
-  box-shadow: 0 22px 60px -28px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04) !important;
+  box-shadow: 0 22px 60px -28px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.04) !important;
 }
 
 .dashboard-modern .text-neutral-400 {
@@ -401,7 +415,8 @@
   .dashboard-modern .shadow-soft,
   .dashboard-modern .bg-qt-dark,
   .dashboard-modern .bg-qt-matte {
-    transition: transform 220ms ease, border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
+    transition: transform 220ms ease, border-color 220ms ease,
+      background-color 220ms ease, box-shadow 220ms ease;
   }
 
   .dashboard-modern .shadow-soft:hover {

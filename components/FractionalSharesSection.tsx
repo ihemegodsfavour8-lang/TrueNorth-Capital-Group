@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 export default function FractionalSharesSection() {
     return (
@@ -12,15 +13,15 @@ export default function FractionalSharesSection() {
                     PRIVATE ACCESS
                 </div>
                 <h2 className="text-white font-serif text-4xl sm:text-[44px] lg:text-[60px] leading-[1.05] font-bold mb-8 tracking-tight drop-shadow-sm">
-                   Professionally managed portfolios<br /> for long-term growth
+                    Professionally managed portfolios<br /> for long-term growth
                 </h2>
                 <p className="text-neutral-400 text-lg lg:text-[22px] mb-12 max-w-lg leading-relaxed font-light">
                     ' Access diversified portfolios and institutional-grade investment strategies designed to balance growth, discipline, and risk management.
                 </p>
                 <div>
-                    <Button size="lg" className="w-full sm:w-auto">
-                        Learn More
-                    </Button>
+                    <Link href="/portfolio-management">
+                        <Button>Learn More</Button>
+                    </Link>
                 </div>
             </div>
 
