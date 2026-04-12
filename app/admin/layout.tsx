@@ -34,16 +34,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4">
                     <Link href="/admin" className="inline-flex items-center gap-3">
                         <Icons.logo className="h-6 text-qt-gold" />
-                        <div className="leading-tight min-w-0">
-                            <p className="font-serif text-sm tracking-[0.08em] text-white">{APP_NAME}</p>
-                            <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-400">
-                                {APP_PLATFORM_SUBTITLE}
-                            </p>
-                        </div>
                     </Link>
                     <div className="flex items-center gap-3">
-                        <div className="hidden text-xs font-semibold uppercase tracking-[0.16em] text-qt-gold sm:block">
-                            {APP_NAME} — Admin
+                        <div className="hidden text-xl font-semibold uppercase tracking-[0.16em] text-qt-gold sm:block">
+                        Admin
                         </div>
                         <AdminLogoutButton />
                     </div>

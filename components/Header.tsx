@@ -33,9 +33,6 @@ export default function Header() {
             <div className="container mx-auto flex h-20 items-center justify-between px-4 lg:px-8">
                 <Link href="/" className="group flex min-w-0 shrink-0 items-center gap-2.5">
                     <Icons.logo className="h-9 w-auto text-qt-gold transition-transform duration-300 group-hover:scale-105 sm:h-10" />
-                    <span className="hidden max-w-[240px] text-sm font-serif leading-tight tracking-[0.06em] text-white lg:block">
-                        {APP_NAME}
-                    </span>
                 </Link>
 
                 <nav className="mx-8 hidden flex-1 items-center justify-center gap-6 xl:flex">
@@ -115,7 +112,7 @@ export default function Header() {
                                     key={item.label}
                                     href={item.href}
                                     onClick={() => setIsMobileMenuOpen(false)}
-                                    className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-semibold text-neutral-200 transition-colors hover:border-qt-gold/50 hover:bg-qt-gold/10 hover:text-qt-gold"
+                                    className="flex items-center justify-between rounded-xl border border-white/10 bg-white/3 px-4 py-3 text-sm font-semibold text-neutral-200 transition-colors hover:border-qt-gold/50 hover:bg-qt-gold/10 hover:text-qt-gold"
                                 >
                                     {item.label}
                                     {item.hasDropdown ? <Icons.chevronDown className="h-4 w-4 text-neutral-500" /> : null}

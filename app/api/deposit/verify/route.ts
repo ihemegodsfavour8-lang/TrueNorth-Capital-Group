@@ -14,6 +14,15 @@ type VerifiedDeposit = {
     confirmations: number;
 };
 
+function generateReferenceId(prefix = "DEP") {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const random = Math.floor(100000 + Math.random() * 900000);
+    return `${prefix}-${yyyy}${mm}${dd}-${random}`;
+}
+
 function normalizeEvmAddress(input: string) {
     const trimmed = input.trim();
     const withPrefix = trimmed.startsWith("0x") ? trimmed : `0x${trimmed}`;
@@ -304,6 +313,8 @@ export async function POST(req: NextRequest) {
                 ? `Low confirmations: ${confirmations}/${requiredConfirmations}. Admin review required.`
                 : undefined;
 
+        const referenceId = generateReferenceId("CRYPTO");
+
         const deposit = await Deposit.create({
             userId,
             paymentMethod: "crypto",
@@ -314,6 +325,7 @@ export async function POST(req: NextRequest) {
             assetPriceUsd,
             confirmations,
             txHash,
+            referenceId,
             status: "pending_admin",
             note: reviewNote,
             verifiedAt: !verificationError && confirmations >= requiredConfirmations ? new Date() : undefined,
@@ -338,16 +350,17 @@ export async function POST(req: NextRequest) {
         });
 
         return NextResponse.json(
-            {
-                message: verificationError
-                    ? "Deposit submitted for manual admin review."
-                    : lowConfirmations
-                        ? "Deposit submitted to admin. Confirmation level is low and requires review."
-                        : "Deposit verified on-chain and submitted for admin approval.",
-                deposit,
-            },
-            { status: 202 }
-        );
+    {
+        message: verificationError
+            ? "Deposit submitted for manual admin review."
+            : lowConfirmations
+                ? "Deposit submitted to admin. Confirmation level is low and requires review."
+                : "Deposit verified on-chain and submitted for admin approval.",
+        referenceId: deposit.referenceId,
+        deposit,
+    },
+    { status: 202 }
+);
 
     } catch (error: unknown) {
         console.error("Deposit verification error:", error);
@@ -357,3 +370,5 @@ export async function POST(req: NextRequest) {
         );
     }
 }
+
+

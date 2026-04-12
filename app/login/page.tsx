@@ -21,6 +21,7 @@ export default function LoginPage() {
     const [resendCooldown, setResendCooldown] = useState(0);
     const [showAdminChoice, setShowAdminChoice] = useState(false);
     const [adminDisplayName, setAdminDisplayName] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
 
     useEffect(() => {
         if (status !== "authenticated") return;
@@ -82,9 +83,7 @@ export default function LoginPage() {
                 throw new Error(data.message || "Authentication failed");
             }
 
-            if (data?.otp) {
-                alert(`DEV OTP: ${data.otp}`);
-            }
+           
 
             const cooldownSeconds = Number(data?.cooldownSeconds || 30);
             setResendCooldown(cooldownSeconds > 0 ? cooldownSeconds : 30);
@@ -160,7 +159,6 @@ export default function LoginPage() {
             <Link href="/" className="mb-10 flex items-center justify-center">
                 <div className="flex items-center gap-2">
                     <Icons.logo className="h-8 text-qt-gold" />
-                    <span className="font-serif text-sm tracking-[0.06em] text-white sm:text-base">{APP_NAME}</span>
                 </div>
             </Link>
 
@@ -168,7 +166,7 @@ export default function LoginPage() {
                 <div className="text-center mb-10">
                     <div className="inline-flex items-center gap-2 justify-center mb-4">
                         <Icons.lock className="w-4 h-4 text-qt-gold" />
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-qt-gold font-bold">Secure Access Portal</span>
+                        <span className="text-[10px] uppercase tracking-[0.2em] text-qt-gold font-bold">Secure Access</span>
                     </div>
                 </div>
 
@@ -218,16 +216,38 @@ export default function LoginPage() {
                                         Password
                                     </label>
                                 </div>
-                                <input
-                                    id="password"
-                                    type="password"
-                                    required
-                                    className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte focus:bg-black focus:ring-1 focus:ring-qt-gold focus:border-qt-gold transition-all outline-none text-white font-medium placeholder-neutral-700 tracking-widest"
-                                    placeholder="••••••••"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    disabled={isLoading}
-                                />
+                                <div className="relative">
+                                    <input
+                                        id="password"
+                                        type={showPassword ? "text" : "password"}
+                                        required
+                                        className="w-full h-12 px-4 pr-12 rounded-sm border border-white/5 bg-qt-matte focus:bg-black focus:ring-1 focus:ring-qt-gold focus:border-qt-gold transition-all outline-none text-white font-medium placeholder-neutral-700 tracking-widest"
+                                        placeholder="••••••••"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        disabled={isLoading}
+                                    />
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-qt-gold  transition"
+                                    >
+                                        {showPassword ? (
+                                            <Icons.eyeOff className="w-5 h-5" />
+                                        ) : (
+                                            <Icons.eye className="w-5 h-5" />
+                                        )}
+                                    </button>
+                                </div>
+                                <div className="flex justify-end items-center mt-2">
+                                    <Link
+                                        href="/forgot-password"
+                                        className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-qt-gold transition-colors"
+                                    >
+                                        Forgot Password?
+                                    </Link>
+                                </div>
                             </div>
 
                             <button

@@ -83,20 +83,14 @@ export default function OnboardingRegisterPage() {
             <div className="pointer-events-none absolute -left-24 top-16 h-64 w-64 rounded-full bg-qt-gold/20 blur-[90px]" />
             <div className="pointer-events-none absolute -right-20 top-28 h-72 w-72 rounded-full bg-white/10 blur-[110px]" />
 
-            <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6 lg:px-10">
+            <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6 lg:px-110">
                 <Link href="/onboarding/start" className="inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/5 px-4 py-2 backdrop-blur-md">
                     <Icons.logo className="h-6 text-qt-gold" />
-                    <span className="font-serif text-xs tracking-[0.08em] text-white/95 sm:text-sm">{APP_NAME}</span>
-                </Link>
-                <Link
-                    href="/login"
-                    className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-300 transition-colors hover:text-white"
-                >
-                    Client Login
+                   
                 </Link>
             </header>
 
-            <main className="relative z-10 mx-auto flex min-h-[calc(100vh-88px)] w-full max-w-6xl items-center px-6 pb-10 pt-6 lg:px-10 lg:pb-16 lg:pt-10">
+            <main className="relative z-10 mx-auto flex min-h-[calc(100vh-88px)] w-full max-w-6xl items-center px-6 pb-10 pt-6 lg:px-70 lg:pb-16 lg:pt-10">
                 <section className="w-full max-w-2xl rounded-2xl border border-white/15 bg-gradient-to-br from-[#102654]/85 via-[#0C214C]/82 to-[#081733]/88 p-8 shadow-[0_30px_90px_-45px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-10 lg:p-12">
                     <div className="mb-7 text-center">
                         <div className="inline-flex items-center gap-2 rounded-full border border-qt-gold/35 bg-qt-gold/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-qt-gold">
@@ -165,7 +159,7 @@ export default function OnboardingRegisterPage() {
                             <button
                                 type="button"
                                 onClick={() => setShowPassword((v) => !v)}
-                                className="absolute right-3 top-[52px] -translate-y-1/2 text-neutral-400 transition-colors hover:text-white"
+                                className="absolute right-3 top-[52px] -translate-y-1/2 text-neutral-400 transition-colors hover:text-qt-gold"
                                 aria-label="Toggle password visibility"
                                 disabled={isLoading}
                             >

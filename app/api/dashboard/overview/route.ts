@@ -28,20 +28,22 @@ export async function GET() {
         await dbConnect();
 
         const userId = decoded.id as string;
-        let portfolio = await Portfolio.findOne({ userId }).lean();
-
-        if (!portfolio) {
-            await Portfolio.create({
-                userId,
-                totalValue: 0,
-                investedCapital: 0,
-                unrealizedGain: 0,
-                annualizedReturn: 0,
-                managerUpdate: { updates: [] },
-                allocations: [],
-            });
-            portfolio = await Portfolio.findOne({ userId }).lean();
-        }
+        const portfolio = await Portfolio.findOneAndUpdate(
+            { userId },
+            {
+                $setOnInsert: {
+                    userId,
+                    totalValue: 0,
+                    investedCapital: 0,
+                    unrealizedGain: 0,
+                    annualizedReturn: 0,
+                    managerUpdate: { updates: [] },
+                    allocations: [],
+                    lastUpdated: new Date(),
+                },
+            },
+            { upsert: true, new: true }
+        ).lean();
 
         return NextResponse.json(portfolio);
     } catch (error: unknown) {

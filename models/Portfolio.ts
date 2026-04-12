@@ -5,6 +5,8 @@ const PortfolioSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
         required: true,
+        unique: true,
+        index: true,
     },
     totalValue: {
         type: Number,
@@ -25,6 +27,10 @@ const PortfolioSchema = new mongoose.Schema({
         type: Number,
         required: true,
         default: 0,
+    },
+    lastAutoGrowthAt: {
+        type: Date,
+        default: null,
     },
     lastUpdated: {
         type: Date,

@@ -87,6 +87,35 @@ const UserSchema = new mongoose.Schema({
         type: Date,
         default: Date.now,
     },
+    twoFactorEnabled: {
+        type: Boolean,
+        default: false,
+    },
+    twoFactorMethod: {
+        type: String,
+        enum: ["email"],
+        default: "email",
+    },
+
+    passwordResetOtp: {
+        hash: { type: String, select: false },
+        expiresAt: Date,
+        lastSentAt: Date,
+        verifiedAt: Date,
+    },
+    
+    securityOtp: {
+        hash: { type: String, select: false },
+        expiresAt: Date,
+        lastSentAt: Date,
+        verifiedAt: Date,
+        actionType: {
+            type: String,
+            enum: ["change_email", "change_password", "disable_2fa"],
+        },
+        pendingEmail: String,
+        pendingPasswordHash: { type: String, select: false },
+    },
 });
 
 export default mongoose.models.User || mongoose.model("User", UserSchema);

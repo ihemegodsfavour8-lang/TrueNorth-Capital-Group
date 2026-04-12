@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { Icons } from "@/components/ui/icons";
 
@@ -33,6 +33,8 @@ type FundingSettings = {
 };
 
 export default function CapitalPage() {
+    const router = useRouter();
+
     const [action, setAction] = useState<"add" | "reinvest">("add");
     const [addFlowStep, setAddFlowStep] = useState<1 | 2 | 3>(1);
     const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
@@ -50,17 +52,20 @@ export default function CapitalPage() {
     const [txHash, setTxHash] = useState("");
     const [note, setNote] = useState("");
     const [isEtransferSuccessOpen, setIsEtransferSuccessOpen] = useState(false);
+    const [isCryptoSuccessOpen, setIsCryptoSuccessOpen] = useState(false);
+    const [deposits, setDeposits] = useState<any[]>([]);
 
     const refresh = async () => {
-        const [reqRes, overviewRes] = await Promise.all([
-            fetch("/api/fund-requests", { cache: "no-store" }),
+        const [depositRes, overviewRes] = await Promise.all([
+            fetch("/api/deposit/history", { cache: "no-store" }),
             fetch("/api/dashboard/overview", { cache: "no-store" }),
         ]);
 
-        if (reqRes.ok) {
-            const data = await reqRes.json();
-            setRequests(Array.isArray(data) ? data : []);
+        if (depositRes.ok) {
+            const data = await depositRes.json();
+            setDeposits(Array.isArray(data) ? data : []);
         }
+
         if (overviewRes.ok) {
             const data = await overviewRes.json();
             if (data && typeof data.totalValue === "number" && typeof data.investedCapital === "number") {
@@ -69,27 +74,30 @@ export default function CapitalPage() {
         }
     };
 
-    // One-time: load wallets and funding settings
     useEffect(() => {
         const loadFunding = async () => {
             const [walletRes, settingsRes] = await Promise.all([
                 fetch("/api/wallets/active", { cache: "no-store" }),
                 fetch("/api/funding/settings", { cache: "no-store" }),
             ]);
+
             if (walletRes.ok) {
                 const data = await walletRes.json();
                 const list = Array.isArray(data) ? data : [];
                 setWallets(list);
+
                 if (list.length > 0) {
                     setSelectedAsset(list[0].asset || "");
                     setSelectedNetwork(list[0].network || "");
                 }
             }
+
             if (settingsRes.ok) {
                 const data = await settingsRes.json();
                 setFundingSettings(data);
             }
         };
+
         loadFunding();
     }, []);
 
@@ -109,6 +117,42 @@ export default function CapitalPage() {
         }
     };
 
+    const formatTableDate = (value: string | Date | undefined | null) => {
+        if (!value) return "—";
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "—";
+
+        return date.toLocaleDateString("en-US", {
+            month: "short",
+            day: "2-digit",
+            year: "numeric",
+        });
+    };
+
+    const formatStatus = (status: string) => {
+        return status.replace(/_/g, " ");
+    };
+
+    const getStatusClass = (status: string) => {
+        if (status === "approved" || status === "verified") {
+            return "text-green-400 bg-green-500/10 border-green-500/20";
+        }
+
+        if (status === "rejected" || status === "failed") {
+            return "text-red-400 bg-red-500/10 border-red-500/20";
+        }
+
+        return "text-yellow-300 bg-yellow-500/10 border-yellow-500/20";
+    };
+
+    const goToDashboard = () => {
+        setIsEtransferSuccessOpen(false);
+        setIsCryptoSuccessOpen(false);
+        setIsDepositModalOpen(false);
+        router.push("/dashboard");
+    };
+
     const availableAssets = Array.from(new Set(wallets.map((w) => w.asset)));
     const availableNetworks = wallets.filter((w) => w.asset === selectedAsset);
     const currentNetwork =
@@ -116,26 +160,48 @@ export default function CapitalPage() {
             ? selectedNetwork
             : availableNetworks[0]?.network || "";
     const activeWallet = availableNetworks.find((w) => w.network === currentNetwork);
-    const fundingRequests = requests.filter((request) => request.action !== "withdraw");
+    const depositHistory = [...deposits]
+        .map((d) => ({
+            id: String(d._id || ""),
+            createdAt: d.createdAt || d.timestamp || null,
+            type:
+                d.paymentMethod === "crypto"
+                    ? `${String(d.asset || "Crypto")} Deposit`
+                    : "E-Transfer Deposit",
+            amountUsd: Number(d.amount || 0),
+            status: String(d.status || "pending"),
+            referenceId: String(d.referenceId || ""),
+        }))
+        .sort((a, b) => {
+            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return bTime - aTime;
+        });
 
     const submitFundRequest = async (requestAction: "reinvest", amountUsd: number) => {
         setIsSubmitting(true);
+
         try {
             const res = await fetch("/api/fund-requests", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ action: requestAction, amountUsd }),
             });
+
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
                 throw new Error(data.message || "Failed to submit request");
             }
+
             setAmount("");
             setReferenceId(null);
             setMessage({ type: "success", text: "Request submitted for review." });
             await refresh();
         } catch (err: unknown) {
-            setMessage({ type: "error", text: err instanceof Error ? err.message : "Failed to submit request" });
+            setMessage({
+                type: "error",
+                text: err instanceof Error ? err.message : "Failed to submit request",
+            });
         } finally {
             setIsSubmitting(false);
         }
@@ -177,6 +243,7 @@ export default function CapitalPage() {
             setMessage({ type: "error", text: "Enter a valid amount" });
             return;
         }
+
         setMessage(null);
         setReferenceId(null);
         setAddFlowStep(2);
@@ -190,6 +257,7 @@ export default function CapitalPage() {
 
     const handleSubmitCryptoDeposit = async () => {
         const amountUsd = Number(amount);
+
         if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
             setMessage({ type: "error", text: "Enter a valid amount" });
             return;
@@ -206,6 +274,7 @@ export default function CapitalPage() {
         setIsSubmitting(true);
         setMessage(null);
         setReferenceId(null);
+
         try {
             const res = await fetch("/api/deposit/verify", {
                 method: "POST",
@@ -217,13 +286,32 @@ export default function CapitalPage() {
                     amountUsd,
                 }),
             });
+
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.message || "Deposit submission failed");
+            if (!res.ok) {
+                throw new Error(data.message || "Deposit submission failed");
+            }
+
+            const returnedReferenceId =
+                data?.referenceId ||
+                data?.deposit?.referenceId ||
+                data?.request?.referenceId ||
+                null;
+
+            setReferenceId(returnedReferenceId ? String(returnedReferenceId) : null);
             setTxHash("");
-            setMessage({ type: "success", text: data.message || "Deposit submitted for admin review." });
+            setMessage({
+                type: "success",
+                text: data.message || "Deposit submitted for admin review.",
+            });
+
             await refresh();
+            setIsCryptoSuccessOpen(true);
         } catch (err: unknown) {
-            setMessage({ type: "error", text: err instanceof Error ? err.message : "Deposit submission failed" });
+            setMessage({
+                type: "error",
+                text: err instanceof Error ? err.message : "Deposit submission failed",
+            });
         } finally {
             setIsSubmitting(false);
         }
@@ -231,6 +319,7 @@ export default function CapitalPage() {
 
     const handleSubmitEtransferDeposit = async () => {
         const amountUsd = Number(amount);
+
         if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
             setMessage({ type: "error", text: "Enter a valid amount" });
             return;
@@ -239,20 +328,32 @@ export default function CapitalPage() {
         setIsSubmitting(true);
         setMessage(null);
         setReferenceId(null);
+
         try {
             const res = await fetch("/api/deposit/etransfer", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ amountUsd, note }),
             });
+
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.message || "E-transfer request failed");
+            if (!res.ok) {
+                throw new Error(data.message || "E-transfer request failed");
+            }
+
             setReferenceId(String(data.referenceId || ""));
-            setMessage({ type: "success", text: data.message || "E-transfer request submitted for admin review." });
+            setMessage({
+                type: "success",
+                text: data.message || "E-transfer request submitted for admin review.",
+            });
+
             setIsEtransferSuccessOpen(true);
             await refresh();
         } catch (err: unknown) {
-            setMessage({ type: "error", text: err instanceof Error ? err.message : "E-transfer request failed" });
+            setMessage({
+                type: "error",
+                text: err instanceof Error ? err.message : "E-transfer request failed",
+            });
         } finally {
             setIsSubmitting(false);
         }
@@ -263,7 +364,9 @@ export default function CapitalPage() {
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-white/10 pb-6">
                 <div>
                     <h1 className="text-3xl font-serif text-white tracking-wide mb-2">Fund Account</h1>
-                    <p className="text-neutral-400 text-sm tracking-widest uppercase">Add funds or request reinvestment</p>
+                    <p className="text-neutral-400 text-sm tracking-widest uppercase">
+                        Add funds
+                    </p>
                 </div>
             </div>
 
@@ -278,26 +381,17 @@ export default function CapitalPage() {
                                     setMessage(null);
                                     setReferenceId(null);
                                 }}
-                                className={`text-xs font-bold uppercase tracking-widest pb-2 border-b-2 transition-colors ${action === "add" ? "border-qt-gold text-qt-gold" : "border-transparent text-neutral-500 hover:text-white"}`}
+                                className={`text-xs font-bold uppercase tracking-widest pb-2 border-b-2 transition-colors ${action === "add"
+                                        ? "border-qt-gold text-qt-gold"
+                                        : "border-transparent text-neutral-500 hover:text-qt-gold"
+                                    }`}
                             >
                                 Invest
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setAction("reinvest");
-                                    setAddFlowStep(1);
-                                    setMessage(null);
-                                    setReferenceId(null);
-                                }}
-                                className={`text-xs font-bold uppercase tracking-widest pb-2 border-b-2 transition-colors ${action === "reinvest" ? "border-qt-gold text-qt-gold" : "border-transparent text-neutral-500 hover:text-white"}`}
-                            >
-                                Reinvest
                             </button>
                         </div>
 
                         {action === "add" ? (
                             <div className="space-y-6 animate-fade-in">
-
                                 <button
                                     type="button"
                                     onClick={openDepositModal}
@@ -309,9 +403,13 @@ export default function CapitalPage() {
                         ) : (
                             <form onSubmit={handleSubmit} className="space-y-6 animate-fade-in">
                                 <div>
-                                    <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-2">Amount (USD)</label>
+                                    <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-2">
+                                        Amount (USD)
+                                    </label>
                                     <div className="relative">
-                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white font-serif text-xl">$</span>
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white font-serif text-xl">
+                                            $
+                                        </span>
                                         <input
                                             type="number"
                                             required
@@ -324,18 +422,19 @@ export default function CapitalPage() {
                                     </div>
                                 </div>
 
-                                <button
-                                    type="submit"
-                                    disabled={isSubmitting}
-                                    className="btn-primary w-full"
-                                >
+                                <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
                                     Submit Request
                                 </button>
                             </form>
                         )}
 
                         {message && (
-                            <div className={`mt-6 p-4 rounded-sm border text-sm ${message.type === "success" ? "bg-green-500/10 border-green-500/30 text-green-400" : "bg-red-500/10 border-red-500/30 text-red-400"}`}>
+                            <div
+                                className={`mt-6 p-4 rounded-sm border text-sm ${message.type === "success"
+                                        ? "bg-green-500/10 border-green-500/30 text-green-400"
+                                        : "bg-red-500/10 border-red-500/30 text-red-400"
+                                    }`}
+                            >
                                 {message.text}
                                 {referenceId ? (
                                     <div className="mt-1 text-xs text-neutral-300">
@@ -346,10 +445,11 @@ export default function CapitalPage() {
                         )}
                     </div>
 
-
                     <div className="bg-qt-dark border border-white/5 rounded-sm p-5 shadow-soft sm:p-8">
                         <div className="flex flex-col gap-3 border-b border-white/10 pb-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
-                            <h3 className="text-sm font-bold uppercase tracking-widest text-white">Request History</h3>
+                            <h3 className="text-sm font-bold uppercase tracking-widest text-white">
+                                Deposit History
+                            </h3>
                             <button
                                 onClick={refresh}
                                 className="text-xs font-bold uppercase tracking-widest text-neutral-500 hover:text-white transition-colors"
@@ -359,30 +459,49 @@ export default function CapitalPage() {
                             </button>
                         </div>
 
-                        {fundingRequests.length === 0 ? (
-                            <div className="text-neutral-500 text-sm">No requests yet.</div>
+                        {depositHistory.length === 0 ? (
+                            <div className="text-neutral-500 text-sm">No deposits yet.</div>
                         ) : (
                             <div className="w-full overflow-x-auto">
-                                <table className="w-full text-left border-collapse">
+                                <table className="w-full min-w-[760px] border-separate border-spacing-y-2">
                                     <thead>
-                                        <tr className="border-b border-white/10 text-[10px] uppercase tracking-widest text-neutral-500 font-bold">
-                                            <th className="pb-3">Date</th>
-                                            <th className="pb-3">Type</th>
-                                            <th className="pb-3 text-right">Amount</th>
-                                            <th className="pb-3">Status</th>
-                                            <th className="pb-3 text-right">Ref</th>
+                                        <tr className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold">
+                                            <th className="text-left px-4 pb-2">Date</th>
+                                            <th className="text-left px-4 pb-2">Type</th>
+                                            <th className="text-right px-4 pb-2">Amount</th>
+                                            <th className="text-left px-4 pb-2">Status</th>
+                                            <th className="text-right px-4 pb-2">Reference</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="text-sm">
-                                        {fundingRequests.map((r) => (
-                                            <tr key={r.referenceId} className="border-b border-white/5">
-                                                <td className="py-3 text-neutral-300 font-mono text-xs">
-                                                    {new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })}
+
+                                    <tbody>
+                                        {depositHistory.map((r) => (
+                                            <tr key={r.id} className="bg-white/[0.03]">
+                                                <td className="px-4 py-4 text-neutral-300 font-mono text-xs rounded-l-md whitespace-nowrap">
+                                                    {formatTableDate(r.createdAt)}
                                                 </td>
-                                                <td className="py-3 text-white font-medium">{r.action}</td>
-                                                <td className="py-3 text-right font-mono text-white">{formatCurrency(r.amountUsd)}</td>
-                                                <td className="py-3 text-neutral-400">{r.status}</td>
-                                                <td className="py-3 text-right text-neutral-500 font-mono text-[10px]">{r.referenceId}</td>
+
+                                                <td className="px-4 py-4 text-white font-medium whitespace-nowrap">
+                                                    {r.type}
+                                                </td>
+
+                                                <td className="px-4 py-4 text-right font-mono text-white whitespace-nowrap">
+                                                    {formatCurrency(r.amountUsd)}
+                                                </td>
+
+                                                <td className="px-4 py-4 whitespace-nowrap">
+                                                    <span
+                                                        className={`inline-flex items-center rounded-sm border px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${getStatusClass(
+                                                            r.status
+                                                        )}`}
+                                                    >
+                                                        {formatStatus(r.status)}
+                                                    </span>
+                                                </td>
+
+                                                <td className="px-4 py-4 text-right text-neutral-400 font-mono text-[10px] rounded-r-md break-all max-w-[260px]">
+                                                    {r.referenceId || "—"}
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -394,22 +513,32 @@ export default function CapitalPage() {
 
                 <div className="space-y-6">
                     <div className="bg-qt-dark border border-white/5 rounded-sm p-6 shadow-soft">
-                        <h4 className="text-xs font-bold uppercase tracking-widest text-qt-gold mb-4 border-b border-white/10 pb-4">Liquidity Profile</h4>
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-qt-gold mb-4 border-b border-white/10 pb-4">
+                            Liquidity Profile
+                        </h4>
                         <div className="space-y-4">
                             <div>
-                                <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold">Available Cash</p>
-                                <p className="text-xl font-serif text-white">{overview ? formatCurrency(overview.totalValue) : "—"}</p>
+                                <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold">
+                                    Available Cash
+                                </p>
+                                <p className="text-xl font-serif text-white">
+                                    {overview ? formatCurrency(overview.investedCapital) : "—"}
+                                </p>
                             </div>
                         </div>
                     </div>
 
                     <div className="bg-qt-dark border border-white/5 rounded-sm p-6 shadow-soft">
-                        <h4 className="text-xs font-bold uppercase tracking-widest text-qt-gold mb-4 border-b border-white/10 pb-4">Capital Notice Guidelines</h4>
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-qt-gold mb-4 border-b border-white/10 pb-4">
+                            Notice 
+                        </h4>
                         <p className="text-xs text-neutral-400 leading-relaxed mb-4">
-                            Funding requests are reviewed by the operations team before updates appear on your account.
+                            Funding requests are reviewed by the operations team before updates appear on
+                            your account.
                         </p>
                         <p className="text-xs text-neutral-400 leading-relaxed">
-                            For withdrawal requests, use the dedicated Withdrawal page in the dashboard navigation.
+                            For withdrawal requests, use the dedicated Withdrawal page in the dashboard
+                            navigation.
                         </p>
                     </div>
                 </div>
@@ -417,11 +546,13 @@ export default function CapitalPage() {
 
             {isDepositModalOpen ? (
                 <div className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm p-4 md:p-8">
-                    <div className="max-w-4xl mx-auto h-full flex items-center justify-center">
+                    <div className="max-w-4xl mx-auto h-full flex items-start justify-center pt-6 sm:pt-10 md:pt-14">
                         <div className="w-full max-h-[92vh] overflow-auto bg-gradient-to-b from-qt-dark to-qt-matte border border-white/10 rounded-2xl shadow-glass p-5 sm:p-6 md:p-8">
                             <div className="flex items-center justify-between mb-6 border-b border-white/10 pb-4">
                                 <div>
-                                    <h3 className="text-xl md:text-2xl font-serif text-white">Deposit Funds</h3>
+                                    <h3 className="text-xl md:text-2xl font-serif text-white">
+                                        Deposit Funds
+                                    </h3>
                                     <p className="text-xs text-neutral-400 uppercase tracking-widest mt-1">
                                         Step {addFlowStep} of 3
                                     </p>
@@ -444,11 +575,10 @@ export default function CapitalPage() {
 
                             {message ? (
                                 <div
-                                    className={`mb-6 p-4 rounded-sm border text-sm ${
-                                        message.type === "success"
+                                    className={`mb-6 p-4 rounded-sm border text-sm ${message.type === "success"
                                             ? "bg-green-500/10 border-green-500/30 text-green-400"
                                             : "bg-red-500/10 border-red-500/30 text-red-400"
-                                    }`}
+                                        }`}
                                 >
                                     {message.text}
                                     {referenceId ? (
@@ -466,7 +596,9 @@ export default function CapitalPage() {
                                             Amount (USD)
                                         </label>
                                         <div className="relative">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white font-serif text-xl">$</span>
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white font-serif text-xl">
+                                                $
+                                            </span>
                                             <input
                                                 type="number"
                                                 required
@@ -493,36 +625,47 @@ export default function CapitalPage() {
                             {addFlowStep === 2 ? (
                                 <div className="space-y-6">
                                     <div className="bg-black/20 border border-white/10 rounded-lg p-5">
-                                        <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-2">Amount</div>
-                                        <div className="text-white font-mono text-lg">{formatCurrency(Number(amount || 0))}</div>
+                                        <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-2">
+                                            Amount
+                                        </div>
+                                        <div className="text-white font-mono text-lg">
+                                            {formatCurrency(Number(amount || 0))}
+                                        </div>
                                     </div>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <button
                                             type="button"
                                             onClick={() => setPaymentMethod("crypto")}
-                                            className={`text-left p-5 rounded-lg border transition-colors ${
-                                                paymentMethod === "crypto"
+                                            className={`text-left p-5 rounded-lg border transition-colors ${paymentMethod === "crypto"
                                                     ? "border-qt-gold/50 bg-qt-gold/10"
                                                     : "border-white/10 bg-white/5 hover:border-white/30"
-                                            }`}
+                                                }`}
                                         >
-                                            <div className="text-sm uppercase tracking-widest text-neutral-400 mb-2">Method</div>
+                                            <div className="text-sm uppercase tracking-widest text-neutral-400 mb-2">
+                                                Method
+                                            </div>
                                             <div className="text-white font-semibold">Crypto</div>
-                                            <div className="text-xs text-neutral-400 mt-1">Wallet transfer with on-chain verification</div>
+                                            <div className="text-xs text-neutral-400 mt-1">
+                                                Wallet transfer with on-chain verification
+                                            </div>
                                         </button>
+
                                         <button
                                             type="button"
                                             onClick={() => setPaymentMethod("etransfer")}
-                                            className={`text-left p-5 rounded-lg border transition-colors ${
-                                                paymentMethod === "etransfer"
+                                            className={`text-left p-5 rounded-lg border transition-colors ${paymentMethod === "etransfer"
                                                     ? "border-qt-gold/50 bg-qt-gold/10"
                                                     : "border-white/10 bg-white/5 hover:border-white/30"
-                                            }`}
+                                                }`}
                                         >
-                                            <div className="text-sm uppercase tracking-widest text-neutral-400 mb-2">Method</div>
+                                            <div className="text-sm uppercase tracking-widest text-neutral-400 mb-2">
+                                                Method
+                                            </div>
                                             <div className="text-white font-semibold">E-Transfer</div>
-                                            <div className="text-xs text-neutral-400 mt-1">Manual transfer using email + security answer</div>
+                                            <div className="text-xs text-neutral-400 mt-1">
+                                                Manual transfer using email + security answer
+                                            </div>
                                         </button>
                                     </div>
 
@@ -550,7 +693,8 @@ export default function CapitalPage() {
                                     {paymentMethod === "crypto" ? (
                                         wallets.length === 0 ? (
                                             <div className="text-neutral-500 text-sm">
-                                                Crypto deposits are currently unavailable. No active wallets configured.
+                                                Crypto deposits are currently unavailable. No active wallets
+                                                configured.
                                             </div>
                                         ) : (
                                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -566,14 +710,15 @@ export default function CapitalPage() {
                                                                     type="button"
                                                                     onClick={() => {
                                                                         setSelectedAsset(asset);
-                                                                        const firstNetwork = wallets.find((w) => w.asset === asset)?.network || "";
+                                                                        const firstNetwork =
+                                                                            wallets.find((w) => w.asset === asset)
+                                                                                ?.network || "";
                                                                         setSelectedNetwork(firstNetwork);
                                                                     }}
-                                                                    className={`py-3 rounded border font-semibold tracking-wider transition-colors text-sm sm:text-base ${
-                                                                        selectedAsset === asset
+                                                                    className={`py-3 rounded border font-semibold tracking-wider transition-colors text-sm sm:text-base ${selectedAsset === asset
                                                                             ? "bg-qt-gold border-qt-gold text-black"
                                                                             : "bg-white/5 border-white/10 text-neutral-400 hover:border-white/30"
-                                                                    }`}
+                                                                        }`}
                                                                 >
                                                                     {asset}
                                                                 </button>
@@ -591,11 +736,10 @@ export default function CapitalPage() {
                                                                     key={w.network}
                                                                     type="button"
                                                                     onClick={() => setSelectedNetwork(w.network)}
-                                                                    className={`py-2 rounded border text-xs transition-colors ${
-                                                                        currentNetwork === w.network
+                                                                    className={`py-2 rounded border text-xs transition-colors ${currentNetwork === w.network
                                                                             ? "bg-white/20 border-white/30 text-white"
                                                                             : "bg-transparent border-white/10 text-neutral-500 hover:border-white/30"
-                                                                    }`}
+                                                                        }`}
                                                                 >
                                                                     {w.network}
                                                                 </button>
@@ -627,11 +771,17 @@ export default function CapitalPage() {
                                                                 {activeWallet.asset} ({activeWallet.network})
                                                             </div>
                                                         </div>
+
                                                         <div className="flex justify-center mb-6">
                                                             <div className="bg-white p-4 rounded-xl">
-                                                                <QRCodeSVG value={activeWallet.address} size={180} className="h-auto w-full max-w-[180px]" />
+                                                                <QRCodeSVG
+                                                                    value={activeWallet.address}
+                                                                    size={180}
+                                                                    className="h-auto w-full max-w-[180px]"
+                                                                />
                                                             </div>
                                                         </div>
+
                                                         <div className="flex items-center gap-2 bg-black/40 border border-white/5 p-3 rounded">
                                                             <span className="flex-1 font-mono text-xs text-qt-gold break-all select-all">
                                                                 {activeWallet.address}
@@ -651,7 +801,9 @@ export default function CapitalPage() {
                                     ) : (
                                         <div className="space-y-4">
                                             <div className="bg-black/20 border border-white/10 rounded-lg p-6">
-                                                <div className="text-xs text-neutral-500 uppercase tracking-widest font-bold mb-2">Send E-Transfer To</div>
+                                                <div className="text-xs text-neutral-500 uppercase tracking-widest font-bold mb-2">
+                                                    Send E-Transfer To
+                                                </div>
                                                 <div className="flex items-center gap-2 bg-black/40 border border-white/5 p-3 rounded">
                                                     <span className="flex-1 text-white font-mono text-sm break-all select-all">
                                                         {fundingSettings?.eTransferEmail || "Not configured"}
@@ -670,11 +822,18 @@ export default function CapitalPage() {
 
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div className="bg-black/20 border border-white/10 rounded-lg p-6">
-                                                    <div className="text-xs text-neutral-500 uppercase tracking-widest font-bold mb-2">Security Question</div>
-                                                    <div className="text-white text-sm">{fundingSettings?.eTransferQuestion || "Not configured"}</div>
+                                                    <div className="text-xs text-neutral-500 uppercase tracking-widest font-bold mb-2">
+                                                        Security Question
+                                                    </div>
+                                                    <div className="text-white text-sm">
+                                                        {fundingSettings?.eTransferQuestion || "Not configured"}
+                                                    </div>
                                                 </div>
+
                                                 <div className="bg-black/20 border border-white/10 rounded-lg p-6">
-                                                    <div className="text-xs text-neutral-500 uppercase tracking-widest font-bold mb-2">Security Answer</div>
+                                                    <div className="text-xs text-neutral-500 uppercase tracking-widest font-bold mb-2">
+                                                        Security Answer
+                                                    </div>
                                                     <div className="flex items-center gap-2">
                                                         <div className="flex-1 text-white text-sm font-mono break-all select-all">
                                                             {fundingSettings?.eTransferAnswer || "Not configured"}
@@ -691,6 +850,7 @@ export default function CapitalPage() {
                                                     </div>
                                                 </div>
                                             </div>
+
                                             <div>
                                                 <label className="block text-xs font-bold uppercase tracking-widest text-neutral-400 mb-2">
                                                     Note (optional)
@@ -714,6 +874,7 @@ export default function CapitalPage() {
                                         >
                                             Back
                                         </button>
+
                                         {paymentMethod === "crypto" ? (
                                             <button
                                                 type="button"
@@ -721,7 +882,7 @@ export default function CapitalPage() {
                                                 disabled={isSubmitting || !txHash.trim()}
                                                 className="btn-primary w-full sm:w-auto"
                                             >
-                                                Submit Crypto Deposit
+                                                {isSubmitting ? "Submitting..." : "Submit Crypto Deposit"}
                                             </button>
                                         ) : (
                                             <button
@@ -741,30 +902,75 @@ export default function CapitalPage() {
                 </div>
             ) : null}
 
-            {isEtransferSuccessOpen ? (
-                <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm p-4 flex items-center justify-center">
-                    <div className="w-full max-w-lg bg-gradient-to-b from-qt-dark to-qt-matte border border-white/10 rounded-2xl shadow-glass p-6">
+            {isCryptoSuccessOpen ? (
+                <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm p-4 flex items-start justify-center pt-6 sm:pt-10 md:pt-14">
+                    <form
+                        className="w-full max-w-lg bg-gradient-to-b from-qt-dark to-qt-matte border border-white/10 rounded-2xl shadow-glass p-6"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            goToDashboard();
+                        }}
+                    >
                         <h3 className="text-xl font-serif text-white">Deposit Processing</h3>
                         <p className="text-sm text-neutral-300 mt-3">
                             Your deposit is being processed.
                         </p>
                         <p className="text-sm text-neutral-300 mt-2">
-                            Your balance will update after the admin team confirms the deposit.
+                            Before contacting support, please allow 30 minutes to 1 hour for your
+                            account to be credited.
                         </p>
+
                         <div className="mt-5 bg-black/30 border border-white/10 rounded-lg p-4">
-                            <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold">Reference Number</div>
-                            <div className="font-mono text-qt-gold text-sm mt-1 break-all">{referenceId || "Pending"}</div>
+                            <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold">
+                                Reference Number
+                            </div>
+                            <div className="font-mono text-qt-gold text-sm mt-1 break-all">
+                                {referenceId || "Pending"}
+                            </div>
                         </div>
+
                         <div className="mt-6 flex justify-end">
-                            <button
-                                type="button"
-                                onClick={() => setIsEtransferSuccessOpen(false)}
-                                className="btn-primary"
-                            >
+                            <button type="submit" className="btn-primary">
                                 Done
                             </button>
                         </div>
-                    </div>
+                    </form>
+                </div>
+            ) : null}
+
+            {isEtransferSuccessOpen ? (
+                <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm p-4 flex items-start justify-center pt-6 sm:pt-10 md:pt-14">
+                    <form
+                        className="w-full max-w-lg bg-gradient-to-b from-qt-dark to-qt-matte border border-white/10 rounded-2xl shadow-glass p-6"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            goToDashboard();
+                        }}
+                    >
+                        <h3 className="text-xl font-serif text-white">Deposit Processing</h3>
+                        <p className="text-sm text-neutral-300 mt-3">
+                            Your deposit is being processed.
+                        </p>
+                        <p className="text-sm text-neutral-300 mt-2">
+                            Before contacting support, please allow 30 minutes to 1 hour for your
+                            account to be credited.
+                        </p>
+
+                        <div className="mt-5 bg-black/30 border border-white/10 rounded-lg p-4">
+                            <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold">
+                                Reference Number
+                            </div>
+                            <div className="font-mono text-qt-gold text-sm mt-1 break-all">
+                                {referenceId || "Pending"}
+                            </div>
+                        </div>
+
+                        <div className="mt-6 flex justify-end">
+                            <button type="submit" className="btn-primary">
+                                Done
+                            </button>
+                        </div>
+                    </form>
                 </div>
             ) : null}
         </div>

@@ -24,9 +24,9 @@ export async function approveDeposit(depositId: string) {
     const userRecord = await User.findById(userId);
     let updatedBalance = amountUsd;
     if (portfolio) {
-        portfolio.totalValue += amountUsd;
+        portfolio.totalValue
         portfolio.investedCapital += amountUsd;
-        portfolio.unrealizedGain = portfolio.totalValue - portfolio.investedCapital;
+        portfolio.unrealizedGain
         portfolio.lastUpdated = new Date();
         await portfolio.save();
         updatedBalance = Number(portfolio.totalValue || 0);
@@ -40,10 +40,7 @@ export async function approveDeposit(depositId: string) {
         });
     }
 
-    if (userRecord) {
-        userRecord.initialCapital = Math.max(0, Number(userRecord.initialCapital || 0) + amountUsd);
-        await userRecord.save();
-    }
+    
 
     await Transaction.create({
         userId,

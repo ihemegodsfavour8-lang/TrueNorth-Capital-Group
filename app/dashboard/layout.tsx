@@ -145,9 +145,9 @@ export default function DashboardLayout({
     if (!isAdmin && onboardingStatus && onboardingStatus !== "approved") return null;
 
     return (
-        <div className="dashboard-modern min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white font-sans flex flex-col relative overflow-hidden">
-            <div className="pointer-events-none absolute -top-40 -left-40 w-[560px] h-[560px] bg-qt-goldBright/20 rounded-full blur-[120px]" />
-            <div className="pointer-events-none absolute -top-52 -right-52 w-[760px] h-[760px] bg-white/10 rounded-full blur-[140px]" />
+        <div className="dashboard-modern min-h-screen bg-linear-to-b from-qt-bg via-qt-matte to-qt-darker text-white font-sans flex flex-col relative overflow-hidden">
+            <div className="pointer-events-none absolute -top-40 -left-40 w-140 h-140 bg-qt-goldBright/20 rounded-full blur-[120px]" />
+            <div className="pointer-events-none absolute -top-52 -right-52 w-190 h-190 bg-white/10 rounded-full blur-[140px]" />
             <header className="h-16 border-b border-white/20 bg-qt-dark/70 backdrop-blur-xl flex items-center justify-between px-4 sm:px-6 lg:px-8 z-50 sticky top-0 shadow-[0_10px_40px_-24px_rgba(255,255,255,0.28)]">
                 <div className="flex items-center gap-6">
                     <button
@@ -159,12 +159,6 @@ export default function DashboardLayout({
 
                     <Link href="/" className="flex items-center gap-2.5">
                         <Icons.logo className="h-6 text-qt-gold" />
-                        <span className="hidden flex-col leading-tight sm:flex">
-                            <span className="font-serif text-sm tracking-[0.08em] text-white">{APP_NAME}</span>
-                            <span className="text-[10px] uppercase tracking-[0.16em] text-neutral-400">
-                                {APP_PLATFORM_SUBTITLE}
-                            </span>
-                        </span>
                     </Link>
                 </div>
 
@@ -248,7 +242,7 @@ export default function DashboardLayout({
             </header>
 
             <div className="flex flex-1 overflow-hidden relative">
-                <aside className="hidden lg:flex w-64 flex-col border-r border-white/15 bg-qt-matte/80 backdrop-blur-xl h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto">
+                <aside className="hidden lg:flex w-64 flex-col border-r border-white/15 bg-qt-matte/80 backdrop-blur-xl sticky top-16 h-[calc(100vh-4rem)]">
                     <nav className="flex-1 px-4 py-8 space-y-1">
                         {SIDEBAR_NAV.map((item) => {
                             const isActive = pathname === item.href || (pathname && pathname !== '/dashboard' && pathname.startsWith(item.href) && item.href !== '/dashboard');
@@ -267,7 +261,7 @@ export default function DashboardLayout({
                             );
                         })}
                     </nav>
-                    <div className="p-4 border-t border-white/10">
+                    <div className="p-4 border-t border-white/10 mt-auto">
                         <button
                             onClick={handleLogout}
                             disabled={isLoggingOut}

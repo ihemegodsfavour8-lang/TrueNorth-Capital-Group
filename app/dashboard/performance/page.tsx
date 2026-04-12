@@ -42,15 +42,18 @@ export default function PerformancePage() {
         <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-10 animate-fade-in relative min-h-full">
             <div className="flex items-end justify-between border-b border-white/10 pb-6">
                 <div>
-                    <h1 className="text-3xl font-serif text-white tracking-wide mb-2">Performance Analytics</h1>
-                    <p className="text-neutral-400 text-sm tracking-widest uppercase">Account-level metrics</p>
+                    <h1 className="text-3xl font-serif text-white tracking-wide mb-2">
+                        Performance Analytics
+                    </h1>
                 </div>
             </div>
 
             {isLoading ? (
                 <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4">
                     <div className="w-10 h-10 border-2 border-qt-gold/20 border-t-qt-gold rounded-full animate-spin"></div>
-                    <p className="text-neutral-500 text-xs font-bold uppercase tracking-widest">Retrieving Metrics...</p>
+                    <p className="text-neutral-500 text-xs font-bold uppercase tracking-widest">
+                        Retrieving Metrics...
+                    </p>
                 </div>
             ) : error || !data ? (
                 <div className="bg-red-900/10 text-red-400 p-6 rounded-sm border border-red-900/30 text-center">
@@ -58,47 +61,132 @@ export default function PerformancePage() {
                     <p className="text-sm font-medium">{error || "No data available"}</p>
                 </div>
             ) : (
-                <>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="bg-qt-matte border border-white/5 rounded-sm p-6 shadow-soft flex flex-col justify-between">
-                            <p className="text-[10px] text-neutral-400 uppercase tracking-widest font-bold">Total Value</p>
-                            <h2 className="text-3xl font-serif text-white mt-4">{formatCurrency(data.totalValue)}</h2>
-                        </div>
-                        <div className="bg-qt-matte border border-white/5 rounded-sm p-6 shadow-soft flex flex-col justify-between">
-                            <p className="text-[10px] text-neutral-400 uppercase tracking-widest font-bold">Account Balance</p>
-                            <h2 className="text-3xl font-serif text-neutral-300 mt-4">{formatCurrency(data.investedCapital)}</h2>
-                        </div>
-                        <div className="bg-qt-matte border border-white/5 rounded-sm p-6 shadow-soft flex flex-col justify-between">
-                            <p className="text-[10px] text-neutral-400 uppercase tracking-widest font-bold">Growth</p>
-                            <h2 className="text-3xl font-serif text-white mt-4">{data.annualizedReturn.toFixed(2)}%</h2>
-                        </div>
-                    </div>
+                (() => {
+                    const investedCapital = data.totalValue - data.unrealizedGain;
 
-                    <div className="bg-qt-dark border border-white/5 rounded-sm p-8 shadow-soft">
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-sm font-bold uppercase tracking-widest text-white">Summary</h3>
-                            <span className="text-[10px] uppercase tracking-widest text-neutral-500">Computed from portfolio totals</span>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className="bg-qt-matte border border-white/5 rounded-sm p-6">
-                                <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold mb-2">Unrealized Gain</p>
-                                <p className={`text-xl font-mono ${data.unrealizedGain >= 0 ? "text-green-400" : "text-red-400"}`}>
-                                    {formatCurrency(data.unrealizedGain)}
-                                </p>
+                    return (
+                        <>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="bg-qt-matte border border-white/5 rounded-sm p-6 shadow-soft flex flex-col justify-between">
+                                    <p className="text-[10px] text-neutral-400 uppercase tracking-widest font-bold">
+                                        Portfolio Value
+                                    </p>
+                                    <h2 className="text-3xl font-serif text-white mt-4">
+                                        {formatCurrency(data.totalValue)}
+                                    </h2>
+                                </div>
+
+                                <div className="bg-qt-matte border border-white/5 rounded-sm p-6 shadow-soft flex flex-col justify-between">
+                                    <p className="text-[10px] text-neutral-400 uppercase tracking-widest font-bold">
+                                        Invested Capital
+                                    </p>
+                                    <h2 className="text-3xl font-serif text-neutral-300 mt-4">
+                                        {formatCurrency(investedCapital)}
+                                    </h2>
+                                </div>
                             </div>
-                            <div className="bg-qt-matte border border-white/5 rounded-sm p-6">
-                                <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold mb-2">Return Since Inception</p>
-                                <p className={`text-xl font-mono ${data.returnSinceInceptionPct >= 0 ? "text-green-400" : "text-red-400"}`}>
-                                    {data.returnSinceInceptionPct >= 0 ? "+" : ""}{data.returnSinceInceptionPct.toFixed(2)}%
-                                </p>
+
+                            <div className="bg-qt-dark border border-white/5 rounded-sm p-8 shadow-soft">
+                                <div className="flex items-center justify-between mb-4">
+                                    <h3 className="text-sm font-bold uppercase tracking-widest text-white">
+                                        Summary
+                                    </h3>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="bg-qt-matte border border-white/5 rounded-sm p-6">
+                                        <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold mb-2">
+                                            Net Profit
+                                        </p>
+                                        <p
+                                            className={`text-xl font-mono ${
+                                                data.unrealizedGain >= 0
+                                                    ? "text-green-400"
+                                                    : "text-red-400"
+                                            }`}
+                                        >
+                                            {formatCurrency(data.unrealizedGain)}
+                                        </p>
+                                    </div>
+
+                                    <div className="bg-qt-matte border border-white/5 rounded-sm p-6">
+                                        <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold mb-2">
+                                            Growth Rate
+                                        </p>
+                                        <p
+                                            className={`text-xl font-mono ${
+                                                data.returnSinceInceptionPct >= 0
+                                                    ? "text-green-400"
+                                                    : "text-red-400"
+                                            }`}
+                                        >
+                                            {data.returnSinceInceptionPct >= 0 ? "+" : ""}
+                                            {data.returnSinceInceptionPct.toFixed(2)}%
+                                        </p>
+                                    </div>
+
+                                    <div className="bg-qt-matte border border-white/5 rounded-sm p-6">
+                                        <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold mb-4">
+                                            Performance Summary
+                                        </p>
+
+                                        <div className="space-y-3">
+                                            <div className="flex items-center justify-between border-b border-white/5 pb-2">
+                                                <span className="text-xs text-neutral-500 uppercase tracking-widest">
+                                                    Status
+                                                </span>
+                                                <span
+                                                    className={`text-xs font-bold uppercase tracking-widest ${
+                                                        data.returnSinceInceptionPct >= 0
+                                                            ? "text-green-400"
+                                                            : "text-red-400"
+                                                    }`}
+                                                >
+                                                    {data.returnSinceInceptionPct >= 0
+                                                        ? "Positive"
+                                                        : "Negative"}
+                                                </span>
+                                            </div>
+
+                                            <div className="flex items-center justify-between border-b border-white/5 pb-2">
+                                                <span className="text-xs text-neutral-500 uppercase tracking-widest">
+                                                    Portfolio Value
+                                                </span>
+                                                <span className="text-sm font-mono text-white">
+                                                    {formatCurrency(data.totalValue)}
+                                                </span>
+                                            </div>
+
+                                            <div className="flex items-center justify-between border-b border-white/5 pb-2">
+                                                <span className="text-xs text-neutral-500 uppercase tracking-widest">
+                                                    Invested Capital
+                                                </span>
+                                                <span className="text-sm font-mono text-white">
+                                                    {formatCurrency(investedCapital)}
+                                                </span>
+                                            </div>
+
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs text-neutral-500 uppercase tracking-widest">
+                                                    Net Profit
+                                                </span>
+                                                <span
+                                                    className={`text-sm font-mono font-bold ${
+                                                        data.unrealizedGain >= 0
+                                                            ? "text-green-400"
+                                                            : "text-red-400"
+                                                    }`}
+                                                >
+                                                    {formatCurrency(data.unrealizedGain)}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div className="bg-qt-matte border border-white/5 rounded-sm p-6">
-                                <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold mb-2">History</p>
-                                <p className="text-sm text-neutral-400">Portfolio history updates when snapshots are available.</p>
-                            </div>
-                        </div>
-                    </div>
-                </>
+                        </>
+                    );
+                })()
             )}
         </div>
     );

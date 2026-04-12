@@ -11,17 +11,11 @@ export default function OnboardingStartPage() {
             <div className="pointer-events-none absolute -left-24 top-20 h-72 w-72 rounded-full bg-qt-gold/20 blur-[110px]" />
             <div className="pointer-events-none absolute -right-32 bottom-10 h-96 w-96 rounded-full bg-white/10 blur-[130px]" />
 
-            <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6 lg:px-10">
+            <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6 lg:px-110">
                 <Link href="/" className="inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/5 px-4 py-2 backdrop-blur-md transition-colors hover:border-qt-gold/40">
                     <Icons.logo className="h-6 text-qt-gold" />
-                    <span className="font-serif text-xs tracking-[0.08em] text-white/95 sm:text-sm">{APP_NAME}</span>
                 </Link>
-                <Link
-                    href="/login"
-                    className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-200 transition-colors hover:border-qt-gold/50 hover:text-qt-gold"
-                >
-                    Log in
-                </Link>
+               
             </header>
 
             <main className="relative z-10 mx-auto flex min-h-[calc(100vh-88px)] w-full max-w-6xl items-center px-6 pb-10 pt-8 lg:px-10 lg:pb-16">

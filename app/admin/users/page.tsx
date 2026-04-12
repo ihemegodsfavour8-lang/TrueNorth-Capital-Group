@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { unstable_noStore as noStore } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import { isAdminFromCookies } from "@/lib/auth";
 import User from "@/models/User";
@@ -38,11 +39,14 @@ type AdminUserRow = {
 };
 
 export default async function AdminUsersPage() {
+    noStore();
+
     if (!(await isAdminFromCookies())) {
         redirect("/admin/login");
     }
 
     await dbConnect();
+
     const [users, portfolioConfig] = await Promise.all([
         User.find({})
             .select("name email role onboardingStatus createdAt suspendedAt initialCapital accountGrowth")
@@ -61,22 +65,38 @@ export default async function AdminUsersPage() {
         PortfolioConfig.findOne({}).lean() as unknown as Promise<{
             globalProfitRate?: number;
             targetAllocation?: {
-                stocks?: number; bonds?: number; crypto?: number; reits?: number; gold?: number;
+                stocks?: number;
+                bonds?: number;
+                crypto?: number;
+                reits?: number;
+                gold?: number;
             };
         } | null>,
     ]);
 
     const userIds = users.map((u) => String(u._id));
-    const portfolios = (await Portfolio.find({ userId: { $in: userIds } }).lean()) as unknown as Array<{
-        userId: unknown;
-        totalValue: number;
-        investedCapital: number;
-        unrealizedGain: number;
-        annualizedReturn: number;
-    }>;
+
+    const portfolios = (await Portfolio.find({ userId: { $in: userIds } })
+        .sort({ lastUpdated: -1, _id: -1 })
+        .lean()) as unknown as Array<{
+            userId: unknown;
+            totalValue: number;
+            investedCapital: number;
+            unrealizedGain: number;
+            annualizedReturn: number;
+        }>;
+
     const portfolioByUserId = new Map<string, AdminUserRow["portfolio"]>();
+
     for (const p of portfolios) {
-        portfolioByUserId.set(String(p.userId), {
+        const id =
+            typeof p.userId === "object" && p.userId !== null
+                ? String((p.userId as any)._id || p.userId)
+                : String(p.userId);
+
+        if (portfolioByUserId.has(id)) continue;
+
+        portfolioByUserId.set(id, {
             totalValue: Number(p.totalValue || 0),
             investedCapital: Number(p.investedCapital || 0),
             unrealizedGain: Number(p.unrealizedGain || 0),
@@ -85,22 +105,9 @@ export default async function AdminUsersPage() {
     }
 
     const globalProfitRate = portfolioConfig?.globalProfitRate ?? DEFAULT_GLOBAL_PROFIT_RATE;
-    const rows: AdminUserRow[] = users.map((u) => ({
-        portfolio: portfolioByUserId.get(String(u._id)) ?? (() => {
-            const initialCapital = Number(u.initialCapital ?? 0);
-            const accountGrowth = Number(u.accountGrowth ?? 0);
-            const derivedTotalValue = initialCapital * (1 + accountGrowth) * (1 + globalProfitRate);
-            if (derivedTotalValue <= 0 && initialCapital <= 0) {
-                return null;
-            }
 
-            return {
-                totalValue: derivedTotalValue,
-                investedCapital: initialCapital,
-                unrealizedGain: derivedTotalValue - initialCapital,
-                annualizedReturn: initialCapital > 0 ? ((derivedTotalValue / initialCapital) - 1) * 100 : 0,
-            };
-        })(),
+    const rows: AdminUserRow[] = users.map((u) => ({
+        portfolio: portfolioByUserId.get(String(u._id)) ?? null,
         _id: String(u._id),
         name: u.name,
         email: u.email,
@@ -117,49 +124,19 @@ export default async function AdminUsersPage() {
     return (
         <div className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white p-4 sm:p-6 lg:p-8">
             <AutoRefresh everyMs={DEFAULT_REFRESH_INTERVAL_MS} />
+
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-8">
                 <div>
                     <h1 className="text-3xl font-serif text-qt-gold uppercase tracking-widest">User Management</h1>
                     <p className="text-sm text-neutral-400 mt-2">Update roles, verification, and portfolio balances.</p>
                 </div>
-                <Link href="/admin" className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors">
+                <Link
+                    href="/admin"
+                    className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors"
+                >
                     Back
                 </Link>
             </div>
-
-            <div className="bg-qt-dark/50 border border-qt-gold/20 rounded-lg p-5 mb-6">
-                <h2 className="text-xs font-bold uppercase tracking-widest text-qt-gold mb-3">Platform Profit Rate</h2>
-                <form
-                    action={async (formData) => {
-                        "use server";
-                        const rate = Number(formData.get("globalProfitRate"));
-                        await setGlobalProfitRate(rate / 100);
-                    }}
-                    className="flex flex-col sm:flex-row sm:items-end gap-4"
-                >
-                    <div className="w-full sm:w-auto">
-                        <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">
-                            Global Profit Rate (%)
-                        </label>
-                        <input
-                            name="globalProfitRate"
-                            type="number"
-                            step="0.01"
-                            defaultValue={(globalProfitRate * 100).toFixed(2)}
-                            className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-qt-gold sm:w-40"
-                        />
-                    </div>
-                    <FormSubmitButton
-                        label="Update"
-                        pendingLabel="Saving..."
-                        className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white transition-colors"
-                    />
-                </form>
-                <p className="text-[10px] text-neutral-500 mt-2">
-                    Applied platform-wide: totalValue = initialCapital × (1 + userGrowth) × (1 + profitRate)
-                </p>
-            </div>
-
             <div className="bg-qt-dark/50 border border-white/10 rounded-lg overflow-hidden">
                 <div className="p-6 space-y-4">
                     {rows.map((u) => (
@@ -242,24 +219,16 @@ export default async function AdminUsersPage() {
                                     <div className="text-white font-mono text-sm">{formatPortfolioNumber(u.portfolio?.totalValue)}</div>
                                 </div>
                                 <div className="bg-white/5 border border-white/10 rounded p-4">
-                                    <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Account Balance</div>
+                                    <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Available Balance</div>
                                     <div className="text-white font-mono text-sm">{formatPortfolioNumber(u.portfolio?.investedCapital)}</div>
                                 </div>
                                 <div className="bg-white/5 border border-white/10 rounded p-4">
-                                    <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Unrealized</div>
+                                    <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">PROFITS</div>
                                     <div className="text-white font-mono text-sm">{formatPortfolioNumber(u.portfolio?.unrealizedGain)}</div>
                                 </div>
                                 <div className="bg-white/5 border border-white/10 rounded p-4">
                                     <div className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold mb-1">Growth</div>
                                     <div className="text-white font-mono text-sm">{formatPortfolioNumber(u.portfolio?.annualizedReturn)}%</div>
-                                </div>
-                                <div className="bg-qt-gold/5 border border-qt-gold/20 rounded p-4">
-                                    <div className="text-[10px] uppercase tracking-widest text-qt-gold/60 font-bold mb-1">Initial Capital</div>
-                                    <div className="text-white font-mono text-sm">{u.initialCapital.toFixed(2)}</div>
-                                </div>
-                                <div className="bg-qt-gold/5 border border-qt-gold/20 rounded p-4">
-                                    <div className="text-[10px] uppercase tracking-widest text-qt-gold/60 font-bold mb-1">User Growth</div>
-                                    <div className="text-white font-mono text-sm">{(u.accountGrowth * 100).toFixed(2)}%</div>
                                 </div>
                             </div>
 
@@ -273,9 +242,8 @@ export default async function AdminUsersPage() {
                                     <FormSubmitButton
                                         label={u.suspendedAt ? "Unsuspend" : "Suspend"}
                                         pendingLabel="Updating..."
-                                        className={`text-xs font-bold uppercase tracking-widest transition-colors ${
-                                            u.suspendedAt ? "text-green-400 hover:text-white" : "text-red-400 hover:text-white"
-                                        }`}
+                                        className={`text-xs font-bold uppercase tracking-widest transition-colors ${u.suspendedAt ? "text-green-400 hover:text-white" : "text-red-400 hover:text-white"
+                                            }`}
                                     />
                                 </form>
 

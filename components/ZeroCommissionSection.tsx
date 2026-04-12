@@ -12,18 +12,13 @@ export default function ZeroCommissionSection() {
 
                     <div className="flex-1 max-w-2xl lg:pr-8">
                         <h2 className="font-serif text-3xl sm:text-4xl lg:text-[52px] leading-[1.1] font-bold text-white mb-8 tracking-tight">
-                            Commission-free trading, so more capital stays in your account.
+                            Institutional pricing. No hidden management fees.
                         </h2>
                         <p className="text-lg sm:text-xl text-neutral-400 mb-10 leading-relaxed font-light">
-                            Lower overheads. Proven, innovative technology. So we&apos;re able to cut the unnecessary fees and pass the savings on to you.
+                            Our structure is designed to align with investors.
+                            Transparent pricing, disciplined allocation,
+                            and no unnecessary account charges.
                         </p>
-                        <Link
-                            href="#"
-                            className="inline-flex items-center text-qt-gold font-bold hover:text-qt-goldBright transition-colors group text-lg"
-                        >
-                            See our pricing
-                            <span className="ml-2 group-hover:translate-x-1.5 transition-transform duration-300">›</span>
-                        </Link>
                     </div>
 
                     <div className="flex-1 w-full lg:max-w-xl">
@@ -31,15 +26,16 @@ export default function ZeroCommissionSection() {
                             <div className="absolute top-0 right-8 w-24 h-1 bg-gradient-to-r from-qt-gold to-qt-goldBright rounded-b-md" />
 
                             <h3 className="text-2xl sm:text-3xl font-serif text-white mb-10 tracking-tight font-semibold">
-                                No commissions
+                                Transparent Pricing
                             </h3>
 
                             <ul className="space-y-7">
                                 {[
-                                    "Trade stocks and ETFs commission-free",
-                                    "Competitive options pricing",
-                                    "No annual RRSP or TFSA account fees",
-                                    `Switch to ${APP_NAME} with no transfer fee`,
+                                    "Transparent pricing structure",
+                                    "No account maintenance fees",
+                                    "No onboarding or transfer charges",
+                                    "Performance-aligned incentives",
+                                    "Institutional-grade cost efficiency",
                                 ].map((item, i) => (
                                     <li key={i} className="flex items-start gap-5">
                                         <div className="w-7 h-7 rounded-full bg-qt-gold/10 flex items-center justify-center flex-shrink-0 mt-0.5 group-hover:bg-qt-gold/20 transition-colors">

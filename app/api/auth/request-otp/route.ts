@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
 import { sendMail } from "@/lib/mailer";
-import { userOtpEmail } from "@/lib/notifications/templates/userTemplates";
+import { userOtpEmail } from "@/lib/notifications/userTemplates";
 
 const OTP_EXPIRY_MINUTES = 10;
 const OTP_RESEND_COOLDOWN_SECONDS = Number(process.env.OTP_RESEND_COOLDOWN_SECONDS || 30);
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     }
 
     await dbConnect();
-    const user = await User.findOne({ email }).select("+password suspendedAt");
+    const user = await User.findOne({ email }).select("+password suspendedAt email name loginOtp");
     if (!user) {
         return NextResponse.json(
             { message: "No account was found for that email. Please create an account first." },
@@ -80,8 +80,23 @@ export async function POST(req: Request) {
             user: { email: user.email, name: user.name },
             code,
         });
+        const recipient = String(user.email || "").trim();
+
+        if (!recipient) {
+            console.error("Missing recipient email for user:", user);
+            return NextResponse.json(
+                { message: "User email missing." },
+                { status: 500 }
+            );
+        }
+        console.log("LOGIN OTP email debug:", {
+            to: recipient,
+            subject: otpEmail.subject,
+            code,
+        });
+
         await sendMail({
-            to: user.email,
+            to: recipient,
             subject: otpEmail.subject,
             text: otpEmail.text,
             html: otpEmail.html,
@@ -94,7 +109,7 @@ export async function POST(req: Request) {
         );
     }
 
-    const includeDevOtp = process.env.NODE_ENV !== "production" || process.env.SHOW_DEV_OTP === "true";
+    const includeDevOtp = process.env.SHOW_DEV_OTP === "true";
 
     return NextResponse.json(
         {

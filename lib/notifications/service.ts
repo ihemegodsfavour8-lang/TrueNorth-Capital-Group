@@ -21,7 +21,7 @@ import {
     adminKycSubmittedEmail,
     adminDepositSubmittedEmail,
     adminWithdrawalSubmittedEmail,
-} from "./templates/adminTemplates";
+} from "./adminTemplates";
 
 // ── User templates ───────────────────────────────────────────────────────────
 import {
@@ -38,7 +38,7 @@ import {
     userAccountRestoredEmail,
     userAccountDeletedEmail,
     userOtpEmail,
-} from "./templates/userTemplates";
+} from "./userTemplates";
 
 /**
  * Dispatch a notification event. Fires all required channels asynchronously.

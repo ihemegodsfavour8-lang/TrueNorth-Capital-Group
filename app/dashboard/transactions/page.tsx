@@ -61,9 +61,6 @@ export default function TransactionsPage() {
                     <h1 className="text-3xl font-serif text-white tracking-wide mb-2">Transaction Ledger</h1>
                     <p className="text-neutral-400 text-sm tracking-widest uppercase">Capital flows & settlements</p>
                 </div>
-                <button className="btn-secondary">
-                    <Icons.fileText className="w-4 h-4" /> Export CSV
-                </button>
             </div>
 
             {error ? (

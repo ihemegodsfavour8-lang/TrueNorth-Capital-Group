@@ -15,10 +15,10 @@ export default function PremiumBenefitsSection() {
                             Professional Grade
                         </div>
                         <h2 className="font-serif text-3xl sm:text-4xl lg:text-6xl leading-[1.1] font-bold mb-6 tracking-tight">
-                            Explore premium client benefits with {APP_NAME}
+                             Explore premium client benefits with {APP_NAME}
                         </h2>
                         <p className="text-lg lg:text-xl text-gray-400 mb-10 leading-relaxed font-light">
-                            Combine your drive with better value, tools and guidance. Cancel anytime.
+                            Access exclusive investment opportunities, professionally managed portfolios, and institutional-grade strategies tailored for long-term capital growth.
                         </p>
                         <Button size="lg" className="w-full sm:w-auto">
                             Learn more
@@ -27,26 +27,26 @@ export default function PremiumBenefitsSection() {
 
                     <div className="flex-1 w-full space-y-5">
                         <div className="bg-white/[0.03] backdrop-blur-sm border border-white/10 rounded-3xl p-6 lg:p-8 hover:bg-white/[0.06] hover:border-white/20 transition-all duration-300 cursor-pointer group hover:-translate-y-1">
-                            <h3 className="text-2xl font-bold mb-2 font-serif text-white group-hover:text-qt-goldBright transition-colors">Savings</h3>
+                            <h3 className="text-2xl font-bold mb-2 font-serif text-white group-hover:text-qt-goldBright transition-colors">Private Access</h3>
                             <p className="text-gray-400 text-sm lg:text-base leading-relaxed">
-                                Keep more of your money with deeply discounted pricing and no inactivity fees.
+                                Gain access to exclusive investment opportunities not available to the public markets.
                             </p>
                         </div>
 
                         <div className="bg-gradient-to-br from-[#1a1505] to-[#2b2208] border border-qt-gold/30 rounded-3xl p-6 lg:p-8 shadow-glow relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
                             <div className="absolute top-0 right-0 w-32 h-32 bg-qt-gold/20 blur-3xl rounded-full pointer-events-none" />
                             <div className="relative z-10">
-                                <h3 className="text-2xl font-bold mb-2 font-serif text-white">Tools</h3>
+                                <h3 className="text-2xl font-bold mb-2 font-serif text-white">Portfolio Management</h3>
                                 <p className="text-amber-50 text-sm lg:text-base leading-relaxed">
-                                    Execute your strategy more effectively and efficiently with advanced tools.
+                                    Professionally managed portfolios designed for diversification, risk control, and long-term performance.
                                 </p>
                             </div>
                         </div>
 
                         <div className="bg-white/[0.03] backdrop-blur-sm border border-white/10 rounded-3xl p-6 lg:p-8 hover:bg-white/[0.06] hover:border-white/20 transition-all duration-300 cursor-pointer group hover:-translate-y-1">
-                            <h3 className="text-2xl font-bold mb-2 font-serif text-white group-hover:text-qt-goldBright transition-colors">Guidance</h3>
+                            <h3 className="text-2xl font-bold mb-2 font-serif text-white group-hover:text-qt-goldBright transition-colors">Institutional Strategies</h3>
                             <p className="text-gray-400 text-sm lg:text-base leading-relaxed">
-                                Accelerate your growth as an investor with the help of our learning sessions.
+                                Benefit from structured investment strategies typically reserved for institutional investors.
                             </p>
                         </div>
 

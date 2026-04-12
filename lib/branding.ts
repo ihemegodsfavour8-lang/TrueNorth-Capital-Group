@@ -1,6 +1,6 @@
 export const APP_NAME = "TrueNorth Capital Group";
 export const APP_TAGLINE = "Structured Growth. Trusted Globally.";
-export const APP_PLATFORM_SUBTITLE = "Private Investment Platform";
+export const APP_PLATFORM_SUBTITLE = "Private Investing. Strategic Growth.";
 
 export const BROWSER_TITLES = {
     login: `${APP_NAME} — Client Login`,

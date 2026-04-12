@@ -10,34 +10,34 @@ export default function StatsSection() {
                     <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-2xl h-1/2 bg-qt-gold/10 blur-[100px] rounded-full pointer-events-none" />
 
                     <h2 className="text-white font-serif text-3xl sm:text-4xl lg:text-5xl xl:text-[56px] font-bold mb-12 tracking-tight drop-shadow-sm relative z-10 sm:mb-20">
-                        Canadian Owned
+                        Canadian Owned & Operated
                     </h2>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-800 max-w-6xl mx-auto relative z-10">
                         <div className="py-10 md:py-4 px-4 md:px-8 group hover:-translate-y-1 transition-transform duration-300">
-                            <div className="bg-clip-text text-transparent bg-gradient-to-br from-qt-goldBright to-qt-gold font-display text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold mb-5 drop-shadow-sm">
-                                Market
+                            <div className="bg-clip-text text-transparent bg-gradient-to-br from-qt-goldBright to-qt-gold font-display text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold mb-5 drop-shadow-sm">
+                                Market Expertise
                             </div>
                             <div className="text-slate-300 text-lg lg:text-xl font-medium tracking-wide">
-                                Canadian market experience
+                                Deep understanding of Canadian and global investment markets
                             </div>
                         </div>
 
-                        <div className="py-10 md:py-4 px-4 md:px-8 group hover:-translate-y-1 transition-transform duration-300">
-                            <div className="bg-clip-text text-transparent bg-gradient-to-br from-qt-goldBright to-qt-gold font-display text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold mb-5 drop-shadow-sm">
-                                Capital
+                        <div className="py-10 md:py-4 px-4 md:px-8 group hover:-translate-y-1 transition-transform duration-300 ">
+                            <div className="bg-clip-text text-transparent bg-gradient-to-br from-qt-goldBright to-qt-gold font-display text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold mb-5 drop-shadow-sm">
+                                Capital Management
                             </div>
                             <div className="text-slate-300 text-lg lg:text-xl font-medium tracking-wide">
-                                assets under administration
+                                Structured portfolio oversight and disciplined risk management
                             </div>
                         </div>
 
                         <div className="py-10 md:py-4 px-4 md:px-8 flex flex-col items-center justify-center group hover:-translate-y-1 transition-transform duration-300">
-                            <div className="bg-clip-text text-transparent bg-gradient-to-br from-qt-goldBright to-qt-gold font-display text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold mb-5 drop-shadow-sm">
-                                Trust
+                            <div className="bg-clip-text text-transparent bg-gradient-to-br from-qt-goldBright to-qt-gold font-display text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold mb-5 drop-shadow-sm">
+                                Investor Trust
                             </div>
-                            <div className="text-qt-goldBright/80 text-sm lg:text-base mt-2 font-medium tracking-wider uppercase">
-                                managed-company standards
+                            <div className="text-slate-300 text-lg lg:text-xl font-medium tracking-wide">
+                                Built on transparency, security, and long-term client relationships
                             </div>
                         </div>
                     </div>

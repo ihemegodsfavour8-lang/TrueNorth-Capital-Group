@@ -5,14 +5,14 @@ import Link from "next/link";
 import { APP_NAME } from "@/lib/branding";
 
 const FEATURES = [
-    "Commission-free trading",
-    "Broad range of assets",
-    "High-performance platforms",
-    "Transfer your account with no onboarding fee",
-    "Dual currency accounts",
-    "Our fees are lower than the other banks",
-    "Free real-time streaming data",
-    "Seamless, secure deposits",
+    "Discretionary portfolio management",
+    "Institutional-grade investment strategies",
+    "Alternative investment opportunities",
+    "Capital preservation focused allocations",
+    "Transparent performance reporting",
+    "Dedicated portfolio oversight",
+    "Multi-asset diversification",
+    "Secure and seamless funding",
 ];
 
 export default function FeatureSection() {
@@ -28,10 +28,10 @@ export default function FeatureSection() {
                             Why {APP_NAME} is built for serious investors
                         </h2>
                         <p className="text-lg sm:text-xl text-neutral-400 mb-10 leading-relaxed font-light">
-                            Get ready to open an account and take charge of your financial future with Canada&apos;s highest rated trading platform.
+                            A structured investment approach combining diversification, risk management, and institutional-grade portfolio construction.
                         </p>
                         <Link
-                            href="/products"
+                            href="/signup"
                             className="inline-flex items-center text-qt-gold font-bold hover:text-qt-goldBright transition-colors group text-lg"
                         >
                             Explore our products

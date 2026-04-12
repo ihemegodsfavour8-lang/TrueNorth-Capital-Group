@@ -59,11 +59,8 @@ export default function PortfolioPage() {
             <div className="flex items-end justify-between border-b border-white/10 pb-6">
                 <div>
                     <h1 className="text-3xl font-serif text-white tracking-wide mb-2">Detailed Holdings</h1>
-                    <p className="text-neutral-400 text-sm tracking-widest uppercase">Portfolio Breakdown & Analysis</p>
+                    <p className="text-neutral-400 text-sm tracking-widest uppercase">Portfolio Breakdown</p>
                 </div>
-                <button className="btn-secondary hidden sm:inline-flex">
-                    <Icons.fileText className="w-4 h-4" /> Download PDF
-                </button>
             </div>
 
             {isLoading ? (
@@ -90,7 +87,6 @@ export default function PortfolioPage() {
                             <th className="p-4 font-semibold text-right">Allocation</th>
                             <th className="p-4 font-semibold text-right">Entry Value</th>
                             <th className="p-4 font-semibold text-right">Current Value</th>
-                            <th className="p-4 font-semibold text-right">Return</th>
                             <th className="p-4 font-semibold text-right">Status</th>
                         </tr>
                     </thead>
@@ -118,9 +114,6 @@ export default function PortfolioPage() {
                                         <td className="p-4 text-sm text-white font-mono text-right">{asset.allocationPct.toFixed(1)}%</td>
                                         <td className="p-4 text-sm text-neutral-400 font-mono text-right">{formatCurrency(asset.entryValueUsd)}</td>
                                         <td className="p-4 text-sm text-white font-mono text-right">{formatCurrency(asset.currentValueUsd)}</td>
-                                        <td className={`p-4 text-sm font-mono text-right ${returnPct >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                                            {returnPct >= 0 ? '+' : ''}{returnPct.toFixed(2)}%
-                                        </td>
                                         <td className="p-4 text-[10px] uppercase tracking-widest font-bold text-neutral-500 text-right">
                                             {asset.status}
                                         </td>
@@ -136,9 +129,6 @@ export default function PortfolioPage() {
                                                         <p className="text-sm text-neutral-300 leading-relaxed">
                                                             {asset.details?.summary || "—"}
                                                         </p>
-                                                        <button className="btn-link mt-4">
-                                                            View Full Prospectus <Icons.chevronDown className="w-3 h-3 -rotate-90" />
-                                                        </button>
                                                     </div>
 
                                                     <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-6">
@@ -153,12 +143,6 @@ export default function PortfolioPage() {
                                                         <div>
                                                             <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-1">Distribution</p>
                                                             <p className="text-sm text-white font-medium">{asset.details?.distribution || "—"}</p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-1">Performance</p>
-                                                            <p className={`text-sm font-mono ${returnPct >= 0 ? "text-green-400" : "text-red-400"}`}>
-                                                                {returnPct >= 0 ? "+" : ""}{returnPct.toFixed(2)}%
-                                                            </p>
                                                         </div>
                                                     </div>
 

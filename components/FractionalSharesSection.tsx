@@ -9,14 +9,13 @@ export default function FractionalSharesSection() {
 
             <div className="flex-1 px-6 py-16 sm:px-8 sm:py-24 lg:py-36 lg:pl-[10%] lg:pr-20 flex flex-col justify-center relative z-10">
                 <div className="inline-block px-4 py-1.5 rounded-full bg-qt-gold/10 border border-qt-gold/20 text-sm font-semibold tracking-wider text-qt-goldBright mb-8 w-fit">
-                    NEW FEATURE
+                    PRIVATE ACCESS
                 </div>
                 <h2 className="text-white font-serif text-4xl sm:text-[44px] lg:text-[60px] leading-[1.05] font-bold mb-8 tracking-tight drop-shadow-sm">
-                    Fractional shares are<br />here
+                   Professionally managed portfolios<br /> for long-term growth
                 </h2>
                 <p className="text-neutral-400 text-lg lg:text-[22px] mb-12 max-w-lg leading-relaxed font-light">
-                    Trade fractional shares in real-time, commission-free and
-                    get the most out of every dollar. Build your portfolio piece by piece.
+                    ' Access diversified portfolios and institutional-grade investment strategies designed to balance growth, discipline, and risk management.
                 </p>
                 <div>
                     <Button size="lg" className="w-full sm:w-auto">
@@ -30,7 +29,7 @@ export default function FractionalSharesSection() {
                 <div
                     className="absolute inset-0 bg-cover bg-left lg:bg-center bg-no-repeat"
                     style={{
-                        backgroundImage: "url('https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?q=80&w=2670&auto=format&fit=crop')",
+                        backgroundImage: "url('https://res.cloudinary.com/dnui1xjb4/image/upload/v1775976651/6B30D2A7-6682-4FB1-9651-39C3846CBD6B_scmb7r.png')",
                     }}
                 >
                     <div className="absolute inset-0 bg-gradient-to-t from-qt-darker via-qt-darker/60 to-qt-darker/20" />

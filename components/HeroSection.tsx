@@ -20,13 +20,13 @@ export default function HeroSection() {
             <div className="container relative z-10 mx-auto px-4 lg:px-8 flex flex-col items-start pt-16 pb-24 animate-fade-in-up">
                 <h1 className="font-display text-5xl sm:text-6xl lg:text-[72px] leading-[1.05] font-normal text-white max-w-3xl mb-6 tracking-tight">
                     CANADA&apos;S<br />
-                    LEADING<br />
-                    <span className="text-qt-gold p-1 bg-clip-text text-transparent bg-gradient-to-r from-qt-goldBright to-qt-gold font-bold drop-shadow-sm">ONLINE TRADING</span><br />
+                    <span className="text-qt-gold p-1 bg-clip-text text-transparent bg-gradient-to-r from-qt-goldBright to-qt-gold font-bold drop-shadow-sm">PRIVATE INVESTMENT</span><br />
                     <span className="text-qt-gold p-1 bg-clip-text text-transparent bg-gradient-to-r from-qt-goldBright to-qt-gold font-bold drop-shadow-sm">PLATFORM</span>
                 </h1>
 
                 <p className="text-white text-xl sm:text-2xl font-serif max-w-xl mb-12 leading-relaxed">
-                    Invest and trade smarter with transparent fees across stocks, ETFs and options.
+                   Access professionally managed portfolios, alternative investments,
+and institutional strategies built for long-term growth.
                 </p>
 
                 <Button
