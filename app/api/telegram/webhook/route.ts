@@ -3,10 +3,10 @@ import dbConnect from "@/lib/mongodb";
 import Conversation from "@/models/Conversation";
 import ChatMessage from "@/models/ChatMessage";
 
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN!;
+const TELEGRAM_BOT_TOKEN_2 = process.env.TELEGRAM_BOT_TOKEN_2!;
 
 async function telegram(method: string, body: Record<string, unknown>) {
-    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
+    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN_2}/${method}`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
