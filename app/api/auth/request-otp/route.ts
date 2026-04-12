@@ -32,7 +32,7 @@ export async function POST(req: Request) {
             { status: 400 }
         );
     }
-
+//otp fix
     if (user.suspendedAt) {
         return NextResponse.json({ message: "Account suspended" }, { status: 403 });
     }
