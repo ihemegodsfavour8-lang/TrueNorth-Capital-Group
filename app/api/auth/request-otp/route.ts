@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     }
 
     await dbConnect();
-    const user = await User.findOne({ email }).select("+password suspendedAt email name loginOtp");
+    const user = await User.findOne({ email }).select("+password suspendedAt email name");
     if (!user) {
         return NextResponse.json(
             { message: "No account was found for that email. Please create an account first." },
