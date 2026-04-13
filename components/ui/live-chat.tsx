@@ -256,13 +256,9 @@ export default function LiveChat() {
                                 <div className="mt-1 text-sm text-neutral-400">
                                     A portfolio specialist will assist you shortly.
                                 </div>
-                                <div className="mt-1 text-xs text-neutral-500">
-                                    Secure client communication
-                                </div>
+                                
                             </div>
-                            {refId ? (
-                                <div className="text-[10px] font-mono text-neutral-500">{refId}</div>
-                            ) : null}
+                            
                         </div>
                     </div>
 
