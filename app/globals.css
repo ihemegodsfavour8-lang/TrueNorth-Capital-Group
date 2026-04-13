@@ -234,6 +234,10 @@
     overflow-x: hidden;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   img,
   video,
   canvas,
@@ -249,6 +253,18 @@
   input[type="reset"] {
     cursor: pointer;
   }
+
+  :focus-visible {
+    outline: 2px solid rgba(198, 167, 94, 0.95);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease,
+      color 220ms ease;
+  }
 }
 
 :root {
@@ -258,6 +274,10 @@
 
 :root {
   --animate-spin: spin 1s linear infinite;
+}
+
+.page-transition {
+  will-change: transform, opacity;
 }
 
 .animate-fade-in {
@@ -558,6 +578,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .btn-primary,
   .btn-secondary,
   .btn-icon,
