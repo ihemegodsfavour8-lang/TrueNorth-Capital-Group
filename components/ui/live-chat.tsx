@@ -246,7 +246,11 @@ export default function LiveChat() {
             </button>
 
             {open ? (
-                <div className="fixed bottom-24 right-4 z-[120] w-[92vw] max-w-[380px] overflow-hidden rounded-2xl border border-white/10 bg-[#0B132A]/95 shadow-2xl backdrop-blur-xl sm:right-8">
+                <div
+                    role="dialog"
+                    aria-label="Live chat"
+                    className="fixed bottom-24 right-4 z-[120] w-[92vw] max-w-[380px] origin-bottom-right overflow-hidden rounded-2xl border border-white/10 bg-[#0B132A]/95 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 slide-in-from-bottom-6 duration-300 ease-out motion-reduce:duration-0 sm:right-8"
+                >
                     <div className="border-b border-white/10 px-4 py-4">
                         <div className="flex items-center justify-between gap-3">
                             <div>

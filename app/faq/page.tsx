@@ -45,9 +45,9 @@ const FAQ_ITEMS = [
 
 export default function FAQPage() {
     return (
-        <section className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
+        <section className="marketing-page-shell min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
             <div className="container mx-auto px-4 lg:px-8 max-w-[1100px] py-16 lg:py-24">
-                <div className="mb-10">
+                <div className="marketing-hero mb-10">
                     <Link
                         href="/"
                         className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-qt-gold hover:text-white transition-colors"
@@ -57,7 +57,7 @@ export default function FAQPage() {
                     </Link>
                 </div>
 
-                <div className="max-w-4xl mb-14">
+                <div className="marketing-hero mb-14 max-w-4xl">
                     <div className="text-qt-gold text-xs font-bold uppercase tracking-[0.25em] mb-5">
                         Investor FAQs
                     </div>
@@ -72,7 +72,7 @@ export default function FAQPage() {
                     </p>
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-[#111]/80 shadow-glow overflow-hidden">
+                <div className="premium-panel overflow-hidden rounded-2xl border border-white/10 bg-[#111]/80 shadow-glow">
                     {FAQ_ITEMS.map((item, index) => (
                         <details
                             key={item.question}
@@ -103,8 +103,8 @@ export default function FAQPage() {
                     ))}
                 </div>
 
-                <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
+                <div className="premium-stagger mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
+                    <div className="premium-surface rounded-xl border border-white/10 bg-white/[0.03] p-6">
                         <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-qt-gold mb-3">
                             Private Client Experience
                         </div>
@@ -114,7 +114,7 @@ export default function FAQPage() {
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
+                    <div className="premium-surface rounded-xl border border-white/10 bg-white/[0.03] p-6">
                         <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-qt-gold mb-3">
                             Transparent Access
                         </div>
@@ -124,7 +124,7 @@ export default function FAQPage() {
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
+                    <div className="premium-surface rounded-xl border border-white/10 bg-white/[0.03] p-6">
                         <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-qt-gold mb-3">
                             Long-Term Focus
                         </div>

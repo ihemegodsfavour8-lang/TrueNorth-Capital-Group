@@ -17,9 +17,9 @@ export default function LegalPageLayout({
     sections,
 }: LegalPageLayoutProps) {
     return (
-        <section className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
+        <section className="marketing-page-shell min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
             <div className="container mx-auto max-w-[1100px] px-4 py-16 lg:px-8 lg:py-24">
-                <div className="mb-10">
+                <div className="marketing-hero mb-10">
                     <Link
                         href="/"
                         className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-qt-gold transition-colors hover:text-white"
@@ -29,7 +29,7 @@ export default function LegalPageLayout({
                     </Link>
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-[#111]/85 shadow-glow overflow-hidden">
+                <div className="premium-panel overflow-hidden rounded-2xl border border-white/10 bg-[#111]/85 shadow-glow">
                     <div className="border-b border-white/10 px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
                         <div className="mb-5 text-xs font-bold uppercase tracking-[0.25em] text-qt-gold">
                             {eyebrow}
@@ -45,9 +45,12 @@ export default function LegalPageLayout({
                     </div>
 
                     <div className="px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
-                        <div className="space-y-10">
+                        <div className="premium-stagger space-y-10">
                             {sections.map((section) => (
-                                <div key={section.heading}>
+                                <div
+                                    key={section.heading}
+                                    className="premium-surface rounded-xl border border-white/10 bg-white/[0.02] p-6 sm:p-8"
+                                >
                                     <h2 className="mb-4 text-xl font-semibold text-white sm:text-2xl">
                                         {section.heading}
                                     </h2>

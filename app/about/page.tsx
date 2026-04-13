@@ -2,10 +2,10 @@ import Link from "next/link";
 
 export default function AboutPage() {
     return (
-        <section className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
+        <section className="marketing-page-shell min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
             <div className="container mx-auto px-4 lg:px-8 max-w-[1200px] py-16 lg:py-24">
 
-                <div className="mb-10">
+                <div className="marketing-hero mb-10">
                     <Link
                         href="/"
                         className="text-xs uppercase tracking-[0.2em] text-qt-gold hover:text-white transition"
@@ -14,7 +14,7 @@ export default function AboutPage() {
                     </Link>
                 </div>
 
-                <div className="max-w-4xl">
+                <div className="marketing-hero max-w-4xl">
                     <div className="text-qt-gold text-xs tracking-[0.25em] font-bold uppercase mb-6">
                         About TrueNorth Capital Group
                     </div>
@@ -41,7 +41,7 @@ export default function AboutPage() {
                     </p>
                 </div>
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mt-12">
+                <div className="premium-stagger mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
 
                     <Link href="/about/private-client-experience" className="card-premium">
                         <h3>Private client experience</h3>

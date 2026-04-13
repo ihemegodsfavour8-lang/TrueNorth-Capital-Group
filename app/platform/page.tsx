@@ -3,10 +3,10 @@ import { APP_NAME } from "@/lib/branding";
 
 export default function PlatformPage() {
     return (
-        <section className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
+        <section className="marketing-page-shell min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
             <div className="container mx-auto max-w-[1200px] px-4 py-20 lg:px-8 lg:py-28">
 
-                <div className="mb-16 max-w-4xl">
+                <div className="marketing-hero mb-16 max-w-4xl">
                     <div className="text-xs font-bold uppercase tracking-[0.25em] text-qt-gold mb-4">
                         Professional Grade
                     </div>
@@ -22,9 +22,9 @@ export default function PlatformPage() {
                     </p>
                 </div>
 
-                <div className="grid md:grid-cols-3 gap-8">
+                <div className="premium-stagger grid gap-8 md:grid-cols-3">
 
-                    <div className="bg-[#111] border border-white/10 p-8 rounded-xl hover:border-qt-gold/40 transition">
+                    <div className="premium-surface rounded-xl border border-white/10 bg-[#111] p-8">
                         <h3 className="font-serif text-2xl font-bold mb-4">
                             Private Access
                         </h3>
@@ -36,7 +36,7 @@ export default function PlatformPage() {
                         </p>
                     </div>
 
-                    <div className="bg-gradient-to-br from-qt-gold/10 to-transparent border border-qt-gold/30 p-8 rounded-xl shadow-glow">
+                    <div className="premium-surface rounded-xl border border-qt-gold/30 bg-gradient-to-br from-qt-gold/10 to-transparent p-8 shadow-glow">
                         <h3 className="font-serif text-2xl font-bold mb-4 text-qt-gold">
                             Portfolio Management
                         </h3>
@@ -48,7 +48,7 @@ export default function PlatformPage() {
                         </p>
                     </div>
 
-                    <div className="bg-[#111] border border-white/10 p-8 rounded-xl hover:border-qt-gold/40 transition">
+                    <div className="premium-surface rounded-xl border border-white/10 bg-[#111] p-8">
                         <h3 className="font-serif text-2xl font-bold mb-4">
                             Institutional Strategies
                         </h3>
@@ -65,7 +65,7 @@ export default function PlatformPage() {
                 <div className="mt-20 text-center">
                     <Link
                         href="/signup"
-                        className="inline-flex items-center justify-center px-8 py-4 bg-qt-gold text-black font-bold tracking-widest uppercase rounded-lg hover:bg-qt-goldBright transition"
+                        className="premium-cta-link inline-flex items-center justify-center rounded-lg bg-qt-gold px-8 py-4 font-bold uppercase tracking-widest text-black hover:bg-qt-goldBright"
                     >
                         Get Started
                     </Link>

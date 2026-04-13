@@ -3,9 +3,9 @@ import { APP_NAME } from "@/lib/branding";
 
 export default function IncomeStrategiesPage() {
     return (
-        <section className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
+        <section className="marketing-page-shell min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
             <div className="container mx-auto max-w-[1200px] px-4 py-20 lg:px-8 lg:py-28">
-                <div className="max-w-4xl mb-16">
+                <div className="marketing-hero mb-16 max-w-4xl">
                     <div className="text-xs font-bold uppercase tracking-[0.25em] text-qt-gold mb-4">
                         Income-Focused Strategies
                     </div>
@@ -22,8 +22,8 @@ export default function IncomeStrategiesPage() {
                     </p>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-8 mb-20">
-                    <div className="bg-[#111] border border-white/10 rounded-xl p-8">
+                <div className="premium-stagger mb-20 grid gap-8 md:grid-cols-2">
+                    <div className="premium-surface rounded-xl border border-white/10 bg-[#111] p-8">
                         <h2 className="font-serif text-2xl font-bold mb-6">
                             Strategy Components
                         </h2>
@@ -63,7 +63,7 @@ export default function IncomeStrategiesPage() {
                         </div>
                     </div>
 
-                    <div className="bg-gradient-to-br from-qt-gold/10 to-transparent border border-qt-gold/30 rounded-xl p-8 shadow-glow">
+                    <div className="premium-surface rounded-xl border border-qt-gold/30 bg-gradient-to-br from-qt-gold/10 to-transparent p-8 shadow-glow">
                         <h2 className="font-serif text-2xl font-bold text-qt-gold mb-6">
                             Portfolio Objectives
                         </h2>
@@ -104,7 +104,7 @@ export default function IncomeStrategiesPage() {
                     </div>
                 </div>
 
-                <div className="bg-[#111] border border-white/10 rounded-xl p-8 lg:p-10 mb-16">
+                <div className="premium-panel mb-16 rounded-xl border border-white/10 bg-[#111] p-8 lg:p-10">
                     <h2 className="font-serif text-3xl font-bold mb-6">
                         Who this approach may suit
                     </h2>
@@ -132,7 +132,7 @@ export default function IncomeStrategiesPage() {
                 <div className="text-center">
                     <Link
                         href="/signup"
-                        className="inline-flex items-center justify-center px-8 py-4 bg-qt-gold text-black font-bold tracking-widest uppercase rounded-lg hover:bg-qt-goldBright transition"
+                        className="premium-cta-link inline-flex items-center justify-center rounded-lg bg-qt-gold px-8 py-4 font-bold uppercase tracking-widest text-black hover:bg-qt-goldBright"
                     >
                         Get Started
                     </Link>

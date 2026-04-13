@@ -200,8 +200,6 @@ export default function FAQSection() {
                     })}
                 </div>
             </div>
-
-            
         </section>
     );
 }

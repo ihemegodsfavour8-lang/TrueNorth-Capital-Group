@@ -3,10 +3,10 @@ import { APP_NAME } from "@/lib/branding";
 
 export default function PortfolioManagementPage() {
     return (
-        <section className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
+        <section className="marketing-page-shell min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
             <div className="container mx-auto max-w-[1200px] px-4 py-20 lg:px-8 lg:py-28">
 
-                <div className="max-w-4xl mb-16">
+                <div className="marketing-hero mb-16 max-w-4xl">
                     <div className="text-xs font-bold uppercase tracking-[0.25em] text-qt-gold mb-4">
                         Portfolio Management
                     </div>
@@ -22,9 +22,9 @@ export default function PortfolioManagementPage() {
                     </p>
                 </div>
 
-                <div className="grid md:grid-cols-3 gap-8 mb-20">
+                <div className="premium-stagger mb-20 grid gap-8 md:grid-cols-3">
 
-                    <div className="bg-[#111] border border-white/10 p-8 rounded-xl">
+                    <div className="premium-surface rounded-xl border border-white/10 bg-[#111] p-8">
                         <h3 className="font-serif text-xl font-bold mb-4">
                             Diversified Allocation
                         </h3>
@@ -34,7 +34,7 @@ export default function PortfolioManagementPage() {
                         </p>
                     </div>
 
-                    <div className="bg-[#111] border border-white/10 p-8 rounded-xl">
+                    <div className="premium-surface rounded-xl border border-white/10 bg-[#111] p-8">
                         <h3 className="font-serif text-xl font-bold mb-4">
                             Risk Management
                         </h3>
@@ -44,7 +44,7 @@ export default function PortfolioManagementPage() {
                         </p>
                     </div>
 
-                    <div className="bg-[#111] border border-white/10 p-8 rounded-xl">
+                    <div className="premium-surface rounded-xl border border-white/10 bg-[#111] p-8">
                         <h3 className="font-serif text-xl font-bold mb-4">
                             Long-Term Discipline
                         </h3>
@@ -56,7 +56,7 @@ export default function PortfolioManagementPage() {
 
                 </div>
 
-                <div className="bg-[#111] border border-white/10 rounded-xl p-10 mb-16">
+                <div className="premium-panel mb-16 rounded-xl border border-white/10 bg-[#111] p-10">
                     <h2 className="font-serif text-3xl font-bold mb-6">
                         What clients can expect
                     </h2>
@@ -74,7 +74,7 @@ export default function PortfolioManagementPage() {
                 <div className="text-center">
                     <Link
                         href="/signup"
-                        className="inline-flex items-center justify-center px-8 py-4 bg-qt-gold text-black font-bold tracking-widest uppercase rounded-lg hover:bg-qt-goldBright transition"
+                        className="premium-cta-link inline-flex items-center justify-center rounded-lg bg-qt-gold px-8 py-4 font-bold uppercase tracking-widest text-black hover:bg-qt-goldBright"
                     >
                         Get Started
                     </Link>

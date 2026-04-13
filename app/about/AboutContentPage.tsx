@@ -14,9 +14,9 @@ export default function AboutContentPage({
     body,
 }: AboutContentPageProps) {
     return (
-        <section className="min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
+        <section className="marketing-page-shell min-h-screen bg-gradient-to-b from-qt-bg via-qt-matte to-qt-darker text-white">
             <div className="container mx-auto px-4 lg:px-8 max-w-[1100px] py-16 lg:py-24">
-                <div className="mb-10">
+                <div className="marketing-hero mb-10">
                     <Link
                         href="/"
                         className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-qt-gold hover:text-white transition-colors"
@@ -26,7 +26,7 @@ export default function AboutContentPage({
                     </Link>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#111]/90 shadow-glow overflow-hidden">
+                <div className="premium-panel overflow-hidden rounded-xl border border-white/10 bg-[#111]/90 shadow-glow">
                     <div className="border-b border-white/10 px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
                         <div className="text-qt-gold font-bold tracking-[0.2em] text-xs sm:text-sm uppercase mb-5">
                             {eyebrow}
@@ -52,8 +52,8 @@ export default function AboutContentPage({
                                 ))}
                             </div>
 
-                            <div className="space-y-6">
-                                <div className="rounded-lg border border-white/10 bg-white/[0.03] p-6">
+                            <div className="premium-stagger space-y-6">
+                                <div className="premium-surface rounded-lg border border-white/10 bg-white/[0.03] p-6">
                                     <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-qt-gold mb-3">
                                         Why it matters
                                     </div>
@@ -64,7 +64,7 @@ export default function AboutContentPage({
                                     </p>
                                 </div>
 
-                                <div className="rounded-lg border border-white/10 bg-white/[0.03] p-6">
+                                <div className="premium-surface rounded-lg border border-white/10 bg-white/[0.03] p-6">
                                     <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-qt-gold mb-3">
                                         Investor focus
                                     </div>
