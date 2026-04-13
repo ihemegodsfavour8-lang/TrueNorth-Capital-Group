@@ -34,10 +34,10 @@ export default function PremiumBenefitsSection() {
                             </p>
                         </div>
 
-                        <div className="bg-gradient-to-br from-[#1a1505] to-[#2b2208] border border-qt-gold/30 rounded-3xl p-6 lg:p-8 shadow-glow relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
+                        <div className="bg-white/[0.03] backdrop-blur-sm border border-white/10 rounded-3xl p-6 lg:p-8 hover:bg-white/[0.06] hover:border-white/20 transition-all duration-300 cursor-pointer group hover:-translate-y-1">
                             <div className="absolute top-0 right-0 w-32 h-32 bg-qt-gold/20 blur-3xl rounded-full pointer-events-none" />
                             <div className="relative z-10">
-                                <h3 className="text-2xl font-bold mb-2 font-serif text-white">Portfolio Management</h3>
+                                <h3 className="text-2xl font-bold mb-2 font-serif text-white group-hover:text-qt-goldBright transition-colors">Portfolio Management</h3>
                                 <p className="text-amber-50 text-sm lg:text-base leading-relaxed">
                                     Professionally managed portfolios designed for diversification, risk control, and long-term performance.
                                 </p>

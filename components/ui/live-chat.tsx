@@ -10,6 +10,21 @@ type ChatMessage = {
     createdAt?: string;
 };
 
+type ConversationResponse = {
+    conversation?: {
+        refId: string;
+        status: "open" | "assigned" | "closed";
+        assignedToName?: string | null;
+        name?: string;
+        email?: string;
+    } | null;
+    messages?: ChatMessage[];
+};
+
+function isValidEmail(email: string) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
 function getGuestId() {
     if (typeof window === "undefined") return "";
     const key = "tncg_guest_chat_id";
@@ -31,8 +46,14 @@ function saveRefId(refId: string) {
     window.localStorage.setItem("tncg_chat_ref_id", refId);
 }
 
+function clearSavedRefId() {
+    if (typeof window === "undefined") return;
+    window.localStorage.removeItem("tncg_chat_ref_id");
+}
+
 export default function LiveChat() {
     const [open, setOpen] = useState(false);
+    const [showLauncher, setShowLauncher] = useState(false);
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [input, setInput] = useState("");
@@ -40,27 +61,86 @@ export default function LiveChat() {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isSending, setIsSending] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [conversationStatus, setConversationStatus] = useState<"open" | "assigned" | "closed" | "idle">("idle");
+    const [formError, setFormError] = useState("");
 
     const guestId = useMemo(() => getGuestId(), []);
     const scrollRef = useRef<HTMLDivElement | null>(null);
+    const hasLoadedOnceRef = useRef(false);
 
-    const loadMessages = async (currentRefId: string) => {
+    const chatStarted = Boolean(refId);
+    const identityLocked = chatStarted && conversationStatus !== "closed";
+
+    const resetChatState = () => {
+        setRefId("");
+        setMessages([]);
+        setConversationStatus("idle");
+        setInput("");
+        clearSavedRefId();
+        hasLoadedOnceRef.current = false;
+    };
+
+    const loadMessages = async (
+        currentRefId: string,
+        options?: { silent?: boolean }
+    ) => {
         if (!currentRefId) return;
 
-        setIsLoading(true);
+        const silent = options?.silent ?? false;
+
+        if (!silent && !hasLoadedOnceRef.current) {
+            setIsLoading(true);
+        }
+
         try {
-            const res = await fetch(`/api/chat/messages?refId=${encodeURIComponent(currentRefId)}`, {
-                cache: "no-store",
-            });
-            const data = await res.json().catch(() => null);
+            const res = await fetch(
+                `/api/chat/messages?refId=${encodeURIComponent(currentRefId)}`,
+                { cache: "no-store" }
+            );
+
+            const data: ConversationResponse | null = await res.json().catch(() => null);
 
             if (res.ok && data) {
-                setMessages(Array.isArray(data.messages) ? data.messages : []);
+                const conversation = data.conversation || null;
+                const nextMessages = Array.isArray(data.messages) ? data.messages : [];
+
+                if (!conversation || conversation.status === "closed") {
+                    resetChatState();
+                    return;
+                }
+
+                setConversationStatus(conversation.status || "open");
+
+                if (conversation.name) setName(conversation.name);
+                if (conversation.email) setEmail(conversation.email);
+
+                setMessages((prev) => {
+                    const prevString = JSON.stringify(prev);
+                    const nextString = JSON.stringify(nextMessages);
+                    return prevString === nextString ? prev : nextMessages;
+                });
             }
+        } catch (error) {
+            console.error("Failed to load chat messages:", error);
         } finally {
-            setIsLoading(false);
+            hasLoadedOnceRef.current = true;
+
+            if (!silent) {
+                setIsLoading(false);
+            }
         }
     };
+
+    useEffect(() => {
+        const onScroll = () => {
+            setShowLauncher(window.scrollY > 420);
+        };
+
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
 
     useEffect(() => {
         const existingRefId = getSavedRefId();
@@ -74,7 +154,7 @@ export default function LiveChat() {
         if (!open || !refId) return;
 
         const timer = setInterval(() => {
-            void loadMessages(refId);
+            void loadMessages(refId, { silent: true });
         }, 3000);
 
         return () => clearInterval(timer);
@@ -88,6 +168,24 @@ export default function LiveChat() {
     const sendMessage = async () => {
         if (!input.trim()) return;
 
+        if (!refId) {
+            if (!name.trim()) {
+                setFormError("Please enter your name before starting chat.");
+                return;
+            }
+
+            if (!email.trim()) {
+                setFormError("Please enter your email before starting chat.");
+                return;
+            }
+
+            if (!isValidEmail(email)) {
+                setFormError("Please enter a valid email address.");
+                return;
+            }
+        }
+
+        setFormError("");
         setIsSending(true);
 
         try {
@@ -99,8 +197,8 @@ export default function LiveChat() {
                 body: JSON.stringify({
                     refId,
                     guestId,
-                    name,
-                    email,
+                    name: name.trim(),
+                    email: email.trim(),
                     message: input.trim(),
                 }),
             });
@@ -114,8 +212,9 @@ export default function LiveChat() {
             const nextRefId = data?.conversation?.refId;
             if (nextRefId) {
                 setRefId(nextRefId);
+                setConversationStatus(data?.conversation?.status || "open");
                 saveRefId(nextRefId);
-                await loadMessages(nextRefId);
+                await loadMessages(nextRefId, { silent: true });
             }
 
             setInput("");
@@ -126,13 +225,19 @@ export default function LiveChat() {
         }
     };
 
+    const emailHasError = formError.toLowerCase().includes("email");
+
     return (
         <>
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}
-                className="fixed bottom-4 right-4 z-[120] flex h-14 w-14 items-center justify-center rounded-full bg-qt-gold text-black shadow-[0_0_30px_rgba(255,215,64,0.45)] transition hover:-translate-y-1 hover:bg-qt-goldBright sm:bottom-8 sm:right-8"
                 aria-label="Open live chat"
+                className={`fixed bottom-6 right-6 z-[120] flex h-14 w-14 items-center justify-center rounded-full bg-qt-gold text-black shadow-[0_0_40px_rgba(255,215,64,0.35)] transition-all duration-300 hover:-translate-y-1 hover:bg-qt-goldBright sm:bottom-8 sm:right-8 ${
+                    showLauncher || open
+                        ? "pointer-events-auto translate-y-0 opacity-100"
+                        : "pointer-events-none translate-y-4 opacity-0"
+                }`}
             >
                 <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z" />
@@ -146,10 +251,13 @@ export default function LiveChat() {
                         <div className="flex items-center justify-between gap-3">
                             <div>
                                 <div className="text-sm font-bold uppercase tracking-[0.18em] text-qt-gold">
-                                    Live Support
+                                    Client Support Desk
                                 </div>
                                 <div className="mt-1 text-sm text-neutral-400">
-                                    We usually reply within a few minutes.
+                                    A portfolio specialist will assist you shortly.
+                                </div>
+                                <div className="mt-1 text-xs text-neutral-500">
+                                    Secure client communication
                                 </div>
                             </div>
                             {refId ? (
@@ -163,25 +271,34 @@ export default function LiveChat() {
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Your name"
-                            className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-qt-gold"
+                            disabled={identityLocked}
+                            className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-qt-gold disabled:cursor-not-allowed disabled:opacity-70"
                         />
                         <input
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder="Your email (optional)"
-                            className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-qt-gold"
+                            placeholder="Your email"
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            disabled={identityLocked}
+                            className={`w-full rounded-lg border bg-white/5 px-3 py-2 text-sm text-white outline-none disabled:cursor-not-allowed disabled:opacity-70 ${
+                                emailHasError
+                                    ? "border-red-500 focus:border-red-500"
+                                    : "border-white/10 focus:border-qt-gold"
+                            }`}
                         />
+                        {formError ? (
+                            <div className="text-xs text-red-400">{formError}</div>
+                        ) : null}
                     </div>
 
-                    <div
-                        ref={scrollRef}
-                        className="h-[320px] overflow-y-auto px-4 py-4"
-                    >
-                        {isLoading ? (
+                    <div ref={scrollRef} className="h-[320px] overflow-y-auto px-4 py-4">
+                        {isLoading && messages.length === 0 ? (
                             <div className="text-sm text-neutral-500">Loading conversation…</div>
                         ) : messages.length === 0 ? (
                             <div className="text-sm text-neutral-500">
-                                Start a conversation and a support specialist will pick it up.
+                                Enter your name and email to begin. A portfolio specialist will review your request.
                             </div>
                         ) : (
                             <div className="space-y-3">
@@ -219,7 +336,7 @@ export default function LiveChat() {
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 rows={2}
-                                placeholder="Type your message..."
+                                placeholder="Describe your request or portfolio inquiry..."
                                 className="min-h-[52px] flex-1 resize-none rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-white outline-none focus:border-qt-gold"
                             />
                             <button

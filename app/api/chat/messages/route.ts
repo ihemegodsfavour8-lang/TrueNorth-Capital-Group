@@ -9,6 +9,10 @@ function makeRefId() {
     return `CHAT-${Date.now().toString().slice(-6)}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
 }
 
+function isValidEmail(email: string) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
 export async function GET(req: NextRequest) {
     try {
         const refId = req.nextUrl.searchParams.get("refId");
@@ -41,7 +45,7 @@ export async function POST(req: NextRequest) {
 
         const refId = String(body?.refId || "").trim();
         const guestId = String(body?.guestId || "").trim();
-        const name = String(body?.name || "Guest").trim();
+        const name = String(body?.name || "").trim();
         const email = String(body?.email || "").trim();
         const message = String(body?.message || "").trim();
 
@@ -58,23 +62,57 @@ export async function POST(req: NextRequest) {
         const isNewConversation = !conversation;
 
         if (!conversation) {
+            if (!name) {
+                return NextResponse.json(
+                    { message: "Name is required to start support chat." },
+                    { status: 400 }
+                );
+            }
+
+            if (!email) {
+                return NextResponse.json(
+                    { message: "Email is required to start support chat." },
+                    { status: 400 }
+                );
+            }
+
+            if (!isValidEmail(email)) {
+                return NextResponse.json(
+                    { message: "Please enter a valid email address." },
+                    { status: 400 }
+                );
+            }
+
             conversation = await Conversation.create({
                 refId: makeRefId(),
                 guestId,
-                name: name || "Guest",
+                name,
                 email,
                 status: "open",
                 lastMessageAt: new Date(),
             });
         } else {
             if (conversation.status === "closed") {
-                conversation.status = "open";
-                conversation.assignedToTelegramId = null;
-                conversation.assignedToName = null;
+                return NextResponse.json(
+                    { message: "This conversation is closed. Please start a new chat." },
+                    { status: 400 }
+                );
             }
 
-            conversation.name = name || conversation.name || "Guest";
-            conversation.email = email || conversation.email || "";
+            if (name && name !== conversation.name) {
+                return NextResponse.json(
+                    { message: "Name cannot be changed after chat has started." },
+                    { status: 400 }
+                );
+            }
+
+            if (email && email !== conversation.email) {
+                return NextResponse.json(
+                    { message: "Email cannot be changed after chat has started." },
+                    { status: 400 }
+                );
+            }
+
             conversation.lastMessageAt = new Date();
             await conversation.save();
         }
@@ -109,7 +147,19 @@ export async function POST(req: NextRequest) {
                     ``,
                     `Message:`,
                     `${message}`,
-                ].join("\n")
+                ].join("\n"),
+                conversation.assignedToTelegramId
+                    ? {
+                          inline_keyboard: [
+                              [
+                                  {
+                                      text: "❌ Close",
+                                      callback_data: `close_${conversation.refId}`,
+                                  },
+                              ],
+                          ],
+                      }
+                    : undefined
             );
         }
 

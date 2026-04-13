@@ -135,18 +135,12 @@ export async function POST(req: NextRequest) {
                     return NextResponse.json({ ok: true });
                 }
 
-                conversation.status = "closed";
-                await conversation.save();
-
-                await ChatMessage.create({
-                    conversationId: conversation._id,
-                    senderType: "system",
-                    senderName: "System",
-                    body: `Chat closed by ${telegramName}.`,
-                });
-
+                const conversationId = conversation._id;
                 const originalText = String(callback.message?.text || "");
-                const closedText = `${originalText}\n\n🔒 Closed by: ${telegramName}`;
+                const closedText = `${originalText}\n\n🔒 Closed by: ${telegramName}\n🗑️ Chat deleted. User must start a new conversation.`;
+
+                await ChatMessage.deleteMany({ conversationId });
+                await Conversation.deleteOne({ _id: conversationId });
 
                 await telegram("editMessageText", {
                     chat_id: callback.message.chat.id,
@@ -156,7 +150,7 @@ export async function POST(req: NextRequest) {
 
                 await telegram("answerCallbackQuery", {
                     callback_query_id: callback.id,
-                    text: "Chat closed.",
+                    text: "Chat closed and deleted.",
                 });
 
                 return NextResponse.json({ ok: true });

@@ -54,7 +54,6 @@ export default function OnboardingPage() {
             <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6 lg:px-10">
                 <Link href="/onboarding/start" className="inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/5 px-4 py-2 backdrop-blur-md">
                     <Icons.logo className="h-6 text-qt-gold" />
-                    <span className="font-serif text-xs tracking-[0.08em] text-white/95 sm:text-sm">{APP_NAME}</span>
                 </Link>
                 <button
                     type="button"

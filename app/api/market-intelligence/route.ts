@@ -74,7 +74,7 @@ export async function GET() {
             changePercent,
             points,
             marketTime,
-            source: "Yahoo Finance",
+            source: "Live Market Feed",
         });
     } catch {
         return NextResponse.json({ message: "Market data unavailable" }, { status: 502 });
