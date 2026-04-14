@@ -162,7 +162,12 @@ export default function LoginPage() {
                 </div>
             </Link>
 
-            <div className="w-full max-w-md bg-qt-dark rounded-sm p-8 lg:p-12 shadow-soft border-t border-qt-gold/20 relative overflow-hidden animate-fade-in">
+            <div className="relative w-full max-w-md overflow-hidden rounded-sm border border-white/8 border-t-qt-gold/35 bg-qt-dark p-8 shadow-[0_24px_80px_-40px_rgba(0,0,0,0.85)] lg:p-12 animate-in fade-in zoom-in-[0.99] slide-in-from-bottom-4 duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] fill-mode-both motion-reduce:animate-none motion-reduce:duration-0">
+                <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(580px_circle_at_18%_-8%,rgba(255,209,102,0.09),transparent_62%)]"
+                />
+                <div className="relative">
                 <div className="text-center mb-10">
                     <div className="inline-flex items-center gap-2 justify-center mb-4">
                         <Icons.lock className="w-4 h-4 text-qt-gold" />
@@ -338,6 +343,7 @@ export default function LoginPage() {
                     <Link href="#" className="hover:text-qt-gold transition-colors">
                         Security & Privacy
                     </Link>
+                </div>
                 </div>
             </div>
 

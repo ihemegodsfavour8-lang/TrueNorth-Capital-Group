@@ -35,13 +35,16 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-  className={`${openSans.variable} ${robotoSlab.variable} ${spaceGrotesk.variable} font-sans text-white antialiased bg-qt-bg bg-[radial-gradient(1200px_circle_at_20%_10%,rgba(255,209,102,0.18),transparent_55%),radial-gradient(900px_circle_at_80%_0%,rgba(255,255,255,0.10),transparent_50%),linear-gradient(180deg,#0B1735_0%,#060C1D_100%)]`}
->
-  <Providers>
-    <PageTransition>{children}</PageTransition>
-    <LiveChat />
-  </Providers>
-</body>
+        className={`${openSans.variable} ${robotoSlab.variable} ${spaceGrotesk.variable} font-sans text-white antialiased bg-qt-bg bg-[radial-gradient(1200px_circle_at_20%_10%,rgba(255,209,102,0.18),transparent_55%),radial-gradient(900px_circle_at_80%_0%,rgba(255,255,255,0.10),transparent_50%),linear-gradient(180deg,#0B1735_0%,#060C1D_100%)]`}
+      >
+        <div className="app-ambient-bg" aria-hidden />
+        <Providers>
+          <div className="relative z-[1] isolate min-h-screen">
+            <PageTransition>{children}</PageTransition>
+            <LiveChat />
+          </div>
+        </Providers>
+      </body>
     </html>
   );
 }

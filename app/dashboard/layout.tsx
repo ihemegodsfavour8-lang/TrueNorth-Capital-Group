@@ -146,8 +146,8 @@ export default function DashboardLayout({
 
     return (
         <div className="dashboard-modern min-h-screen bg-linear-to-b from-qt-bg via-qt-matte to-qt-darker text-white font-sans flex flex-col relative overflow-hidden">
-            <div className="pointer-events-none absolute -top-40 -left-40 w-140 h-140 bg-qt-goldBright/20 rounded-full blur-[120px]" />
-            <div className="pointer-events-none absolute -top-52 -right-52 w-190 h-190 bg-white/10 rounded-full blur-[140px]" />
+            <div className="dashboard-orb dashboard-orb-a pointer-events-none absolute -top-40 -left-40 h-140 w-140 rounded-full bg-qt-goldBright/20 blur-[120px]" />
+            <div className="dashboard-orb dashboard-orb-b pointer-events-none absolute -top-52 -right-52 h-190 w-190 rounded-full bg-white/10 blur-[140px]" />
             <header className="h-16 border-b border-white/20 bg-qt-dark/70 backdrop-blur-xl flex items-center justify-between px-4 sm:px-6 lg:px-8 z-50 sticky top-0 shadow-[0_10px_40px_-24px_rgba(255,255,255,0.28)]">
                 <div className="flex items-center gap-6">
                     <button

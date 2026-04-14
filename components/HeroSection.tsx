@@ -7,10 +7,12 @@ import MarketIntelligenceWidget from "@/components/MarketIntelligenceWidget";
 export default function HeroSection() {
     return (
         <section className="relative w-full overflow-hidden bg-slate-900 min-h-[500px] lg:min-h-[600px] flex items-center">
-            <div
-                className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-                style={{ backgroundImage: "url('https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=3271&auto=format&fit=crop')" }}
-            />
+            <div className="absolute inset-0 z-0 overflow-hidden">
+                <div
+                    className="hero-ken-burns absolute inset-0 bg-cover bg-center bg-no-repeat"
+                    style={{ backgroundImage: "url('https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=3271&auto=format&fit=crop')" }}
+                />
+            </div>
 
             <div className="absolute inset-0 z-0 bg-gradient-to-r from-slate-900/95 via-slate-900/60 to-transparent" />
             <div className="absolute inset-0 z-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent" />

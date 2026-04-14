@@ -16,7 +16,7 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-transparent">
+    <main className="marketing-page-shell min-h-screen bg-transparent">
       <Header />
       <HeroSection />
       <div id="private-investments">

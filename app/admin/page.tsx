@@ -50,8 +50,8 @@ export default async function AdminHomePage() {
                     href="/admin/portfolio"
                     className="bg-qt-dark/50 border border-white/10 rounded-lg p-6 hover:border-white/20 transition-colors"
                 >
-                    <h2 className="text-lg font-bold mb-2 uppercase tracking-widest">Allocations & Updates</h2>
-                    <p className="text-sm text-neutral-400">Edit asset allocations and manager messages.</p>
+                    <h2 className="text-lg font-bold mb-2 uppercase tracking-widest">Manager Notes</h2>
+                    <p className="text-sm text-neutral-400">Edit & add manager messages.</p>
                 </Link>
 
                 <Link

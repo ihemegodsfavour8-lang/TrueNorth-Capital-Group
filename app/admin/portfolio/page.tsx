@@ -151,38 +151,7 @@ export default async function AdminPortfolioPage() {
                                         </div>
                                     </details>
 
-                                    <details className="text-left">
-                                        <summary className="text-xs font-bold uppercase tracking-widest text-qt-gold hover:text-white cursor-pointer">
-                                            Allocations
-                                        </summary>
-                                        <div className="mt-3 bg-qt-matte border border-white/10 rounded-lg p-4 w-full max-w-2xl space-y-3">
-                                            <form
-                                                action={async (formData) => {
-                                                    "use server";
-                                                    await setAllocations({
-                                                        userId: uid,
-                                                        allocationsJson: String(formData.get("allocationsJson") || "[]"),
-                                                    });
-                                                }}
-                                                className="space-y-3"
-                                            >
-                                                <label className="block text-[10px] uppercase tracking-widest text-neutral-500 font-bold">
-                                                    Allocations JSON
-                                                </label>
-                                                <textarea
-                                                    name="allocationsJson"
-                                                    defaultValue={allocationsJson}
-                                                    rows={10}
-                                                    className="w-full bg-black/30 border border-white/10 rounded px-3 py-2 text-white font-mono text-xs outline-none focus:border-qt-gold"
-                                                />
-                                                <FormSubmitButton
-                                                    label="Save Allocations"
-                                                    pendingLabel="Saving..."
-                                                    className="btn-primary w-full"
-                                                />
-                                            </form>
-                                        </div>
-                                    </details>
+                                    
                                 </div>
                             </div>
                         </div>

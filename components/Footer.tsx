@@ -41,7 +41,7 @@ export default function Footer() {
                             <Link
                                 key={item.label}
                                 href={item.href}
-                                className="transition-colors hover:text-qt-gold"
+                                className="relative text-neutral-400 transition-colors duration-200 hover:text-qt-gold after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-qt-gold/80 after:transition-[width] after:duration-300 after:ease-out hover:after:w-full"
                             >
                                 {item.label}
                             </Link>

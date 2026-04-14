@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icons } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { logoutUser } from "@/lib/client/logout";
@@ -19,6 +19,14 @@ export default function Header() {
     const { data: session, status } = useSession();
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 10);
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
 
     const handleLogout = async () => {
         if (isLoggingOut) return;
@@ -32,7 +40,13 @@ export default function Header() {
     const isLoadingSession = status === "loading";
 
     return (
-        <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#050505]/95 shadow-soft backdrop-blur-xl transition-all duration-300">
+        <header
+            className={`sticky top-0 z-50 w-full border-b backdrop-blur-xl transition-[background-color,box-shadow,border-color] duration-500 ease-out ${
+                scrolled
+                    ? "border-white/18 bg-[#040608]/92 shadow-[0_12px_48px_-20px_rgba(0,0,0,0.75)]"
+                    : "border-white/10 bg-[#050505]/90 shadow-soft"
+            }`}
+        >
             <div className="container mx-auto flex h-20 items-center justify-between px-4 lg:px-8">
                 <Link href="/" className="group flex min-w-0 shrink-0 items-center gap-2.5">
                     <Icons.logo className="h-9 w-auto text-qt-gold transition-transform duration-300 group-hover:scale-105 sm:h-10" />
@@ -43,7 +57,7 @@ export default function Header() {
                         <Link
                             key={item.label}
                             href={item.href}
-                            className="group flex items-center gap-1.5 text-sm font-medium text-neutral-300 transition-all duration-200 hover:text-qt-gold"
+                            className="group relative flex items-center gap-1.5 text-sm font-medium text-neutral-300 transition-colors duration-200 hover:text-qt-gold after:pointer-events-none after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-qt-gold/80 after:transition-[width] after:duration-300 after:ease-out hover:after:w-full"
                         >
                             {item.label}
                             {item.hasDropdown ? (
