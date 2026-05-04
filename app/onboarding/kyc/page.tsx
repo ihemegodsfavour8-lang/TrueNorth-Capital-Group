@@ -642,9 +642,10 @@ export default function OnboardingKycPage() {
                                         })
                                     }
                                 >
-                                    <option value="" disabled>PEP Status</option>
+                                    <option value="" disabled>Any criminal record?</option>
                                     <option value="no">No</option>
                                     <option value="yes">Yes</option>
+                                    <option value="Prefer not to say">Prefer not to say</option>
                                 </select>
 
                                 <select
@@ -658,9 +659,10 @@ export default function OnboardingKycPage() {
                                         })
                                     }
                                 >
-                                    <option value="" disabled>Illegal Activity Declaration</option>
+                                    <option value="" disabled>Have you engaged in illegal activity?</option>
                                     <option value="no">No</option>
                                     <option value="yes">Yes</option>
+                                    <option value="Prefer not to say">Prefer not to say</option>
                                 </select>
                             </div>
 
@@ -689,22 +691,84 @@ export default function OnboardingKycPage() {
                                 Step 8 — Review & Submit
                             </h2>
 
-                            <div className="space-y-4 rounded-lg border border-white/10 bg-white/5 p-6">
-                                <p className="text-sm text-neutral-300">
-                                    {personal.dateOfBirth} · {personal.city}, {personal.country}
-                                </p>
-                                <p className="text-sm text-neutral-400">
-                                    {personal.residentialAddress}
-                                </p>
-                                <p className="text-sm text-neutral-400">
-                                    {formatChoice(investor.investmentObjective)} · {formatChoice(investor.investmentExperience)} · {investor.investmentRange}
-                                </p>
-                                <p className="text-sm text-neutral-400">
-                                    {files.frontId ? "ID Front ✓" : "ID Front ✕"} ·{" "}
-                                    {files.backId ? "ID Back ✓" : "ID Back ✕"} ·{" "}
-                                    {files.selfie ? "Selfie ✓" : "Selfie ✕"} ·{" "}
-                                    {files.proofOfAddress ? "Proof of Address ✓" : "Proof of Address ✕"}
-                                </p>
+                            <div className="space-y-5 rounded-lg border border-white/10 bg-white/5 p-6">
+                                <div>
+                                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                                        Identity Verification
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Date of Birth: {personal.dateOfBirth}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Address: {personal.residentialAddress}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        City/Country: {personal.city}, {personal.country}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Occupation: {personal.occupation}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Employer: {personal.employer || "Not provided"}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                                        Investor Preferences
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Objective: {formatChoice(investor.investmentObjective)}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Experience: {formatChoice(investor.investmentExperience)}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Investment Range: {investor.investmentRange}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Timeframe: {formatChoice(investor.liquidityNeeds)}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Risk Tolerance: {formatChoice(investor.riskTolerance)}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                                        Documents
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Government ID Front: {files.frontId ? "Uploaded ✓" : "Missing ✕"}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Government ID Back: {files.backId ? "Uploaded ✓" : "Missing ✕"}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Selfie Holding ID: {files.selfie ? "Uploaded ✓" : "Missing ✕"}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Proof of Address: {files.proofOfAddress ? "Uploaded ✓" : "Missing ✕"}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                                        Compliance
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Source of Funds: {compliance.sourceOfFunds}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        PEP Status: {formatChoice(compliance.pepStatus)}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Illegal Activity Declaration: {formatChoice(compliance.illegalActivity)}
+                                    </p>
+                                    <p className="text-sm text-neutral-300">
+                                        Risk Disclosure: {compliance.riskDisclosureAccepted ? "Accepted ✓" : "Not accepted ✕"}
+                                    </p>
+                                </div>
                             </div>
 
                             <button
