@@ -355,15 +355,20 @@ export default function OnboardingKycPage() {
                             </h2>
 
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                <input
-                                    type="date"
-                                    required
-                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                    value={personal.dateOfBirth}
-                                    onChange={(e) =>
-                                        setPersonal({ ...personal, dateOfBirth: e.target.value })
-                                    }
-                                />
+                                <div>
+                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
+                                        Date of Birth
+                                    </label>
+                                    <input
+                                        type="date"
+                                        required
+                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 text-white outline-none focus:border-qt-gold"
+                                        value={personal.dateOfBirth}
+                                        onChange={(e) =>
+                                            setPersonal({ ...personal, dateOfBirth: e.target.value })
+                                        }
+                                    />
+                                </div>
 
                                 <input
                                     placeholder="City"
@@ -429,38 +434,72 @@ export default function OnboardingKycPage() {
                     )}
 
                     {step === 4 && (
-                        <div className="space-y-6">
-                            <h2 className="text-xl font-semibold text-qt-gold">
-                                Step 4 — Government Identification
-                            </h2>
+  <div className="space-y-6">
+    <h2 className="text-xl font-semibold text-qt-gold">
+      Step 4 — Government Identification
+    </h2>
 
-                            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    required
-                                    onChange={(e) => handleFileChange(e, "frontId")}
-                                    className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
-                                />
+    <p className="text-sm text-neutral-400">
+      Upload clear images of your ID and a selfie holding the same ID.
+    </p>
 
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    required
-                                    onChange={(e) => handleFileChange(e, "backId")}
-                                    className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
-                                />
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div>
+        <label className="mb-2 block text-sm font-medium text-neutral-300">
+          Government ID — Front
+        </label>
+        <input
+          type="file"
+          accept="image/*"
+          required
+          onChange={(e) => handleFileChange(e, "frontId")}
+          className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
+        />
+        {files.frontId && (
+          <p className="mt-2 text-xs text-green-300">
+            Selected: {files.frontId.name}
+          </p>
+        )}
+      </div>
 
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    required
-                                    onChange={(e) => handleFileChange(e, "selfie")}
-                                    className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20 md:col-span-2"
-                                />
-                            </div>
-                        </div>
-                    )}
+      <div>
+        <label className="mb-2 block text-sm font-medium text-neutral-300">
+          Government ID — Back
+        </label>
+        <input
+          type="file"
+          accept="image/*"
+          required
+          onChange={(e) => handleFileChange(e, "backId")}
+          className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
+        />
+        {files.backId && (
+          <p className="mt-2 text-xs text-green-300">
+            Selected: {files.backId.name}
+          </p>
+        )}
+      </div>
+
+      <div className="md:col-span-2">
+        <label className="mb-2 block text-sm font-medium text-neutral-300">
+          Selfie Holding ID
+        </label>
+        <input
+          type="file"
+          accept="image/*"
+          required
+          onChange={(e) => handleFileChange(e, "selfie")}
+          className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
+        />
+        {files.selfie && (
+          <p className="mt-2 text-xs text-green-300">
+            Selected: {files.selfie.name}
+          </p>
+        )}
+      </div>
+    </div>
+  </div>
+)}
 
                     {step === 5 && (
                         <div className="space-y-6">
