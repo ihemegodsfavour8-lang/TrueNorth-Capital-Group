@@ -1,11 +1,11 @@
 "use client";
 
+import ImageKit from "imagekit-javascript";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icons } from "@/components/ui/icons";
 import { logoutUser } from "@/lib/client/logout";
-import { APP_NAME } from "@/lib/branding";
 
 type PersonalDetails = {
     dateOfBirth: string;
@@ -30,6 +30,34 @@ type Compliance = {
     illegalActivity: "yes" | "no" | "";
     riskDisclosureAccepted: boolean;
 };
+
+const imagekitClient = new ImageKit({
+    publicKey: process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY || "",
+    urlEndpoint: process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT || "",
+});
+
+async function uploadToImageKit(file: File, fileName: string) {
+    const authRes = await fetch("/api/imagekit/auth", {
+        cache: "no-store",
+    });
+
+    const auth = await authRes.json().catch(() => null);
+
+    if (!authRes.ok || !auth?.token || !auth?.signature || !auth?.expire) {
+        throw new Error("Unable to prepare secure upload. Please try again.");
+    }
+
+    const result = await imagekitClient.upload({
+        file,
+        fileName,
+        folder: "/kyc_documents",
+        token: auth.token,
+        signature: auth.signature,
+        expire: auth.expire,
+    });
+
+    return result.url;
+}
 
 const COUNTRIES = [
     "Canada",
@@ -212,24 +240,39 @@ export default function OnboardingKycPage() {
                 throw new Error("Risk disclosure acceptance is required.");
             }
 
-            const data = new FormData();
-            data.append("riskTolerance", investor.riskTolerance);
-            data.append("returnExpectation", "");
-            data.append("personalDetails", JSON.stringify(personal));
-            data.append("investorProfile", JSON.stringify(investor));
-            data.append("compliance", JSON.stringify(compliance));
-            data.append("frontId", files.frontId);
-            data.append("backId", files.backId);
-            data.append("selfie", files.selfie);
-            data.append("proofOfAddress", files.proofOfAddress);
+            const timestamp = Date.now();
+
+            const frontIdUrl = await uploadToImageKit(files.frontId, `front_id_${timestamp}`);
+            const backIdUrl = await uploadToImageKit(files.backId, `back_id_${timestamp}`);
+            const selfieUrl = await uploadToImageKit(files.selfie, `selfie_${timestamp}`);
+            const proofOfAddressUrl = await uploadToImageKit(
+                files.proofOfAddress,
+                `proof_of_address_${timestamp}`
+            );
 
             const res = await fetch("/api/onboarding/submit", {
                 method: "POST",
-                body: data,
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    frontIdUrl,
+                    backIdUrl,
+                    selfieUrl,
+                    proofOfAddressUrl,
+                    personalDetails: personal,
+                    investorProfile: investor,
+                    compliance,
+                    riskTolerance: investor.riskTolerance,
+                    returnExpectation: "",
+                }),
             });
 
             const resp = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(resp.message || "Submission failed");
+
+            if (!res.ok) {
+                throw new Error(resp.message || "Submission failed");
+            }
 
             router.push("/onboarding");
             router.refresh();
@@ -289,9 +332,7 @@ export default function OnboardingKycPage() {
                     </div>
 
                     <div className="mb-3 flex items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-400">
-                        <span>
-                            Step {step - 2} of 6
-                        </span>
+                        <span>Step {step - 2} of 6</span>
                         <span>{STEP_LABELS[step]}</span>
                     </div>
 
@@ -315,101 +356,75 @@ export default function OnboardingKycPage() {
                             </h2>
 
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                <div>
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Date of Birth
-                                    </label>
-                                    <input
-                                        type="date"
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={personal.dateOfBirth}
-                                        onChange={(e) =>
-                                            setPersonal({ ...personal, dateOfBirth: e.target.value })
-                                        }
-                                    />
-                                </div>
+                                <input
+                                    type="date"
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={personal.dateOfBirth}
+                                    onChange={(e) =>
+                                        setPersonal({ ...personal, dateOfBirth: e.target.value })
+                                    }
+                                />
 
-                                <div>
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        City
-                                    </label>
-                                    <input
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={personal.city}
-                                        onChange={(e) =>
-                                            setPersonal({ ...personal, city: e.target.value })
-                                        }
-                                    />
-                                </div>
+                                <input
+                                    placeholder="City"
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={personal.city}
+                                    onChange={(e) =>
+                                        setPersonal({ ...personal, city: e.target.value })
+                                    }
+                                />
 
-                                <div className="md:col-span-2">
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Address
-                                    </label>
-                                    <input
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={personal.residentialAddress}
-                                        onChange={(e) =>
-                                            setPersonal({
-                                                ...personal,
-                                                residentialAddress: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </div>
+                                <input
+                                    placeholder="Address"
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold md:col-span-2"
+                                    value={personal.residentialAddress}
+                                    onChange={(e) =>
+                                        setPersonal({
+                                            ...personal,
+                                            residentialAddress: e.target.value,
+                                        })
+                                    }
+                                />
 
-                                <div>
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Country
-                                    </label>
-                                    <select
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={personal.country}
-                                        onChange={(e) =>
-                                            setPersonal({ ...personal, country: e.target.value })
-                                        }
-                                    >
-                                        <option value="" disabled>
-                                            Select country
+                                <select
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={personal.country}
+                                    onChange={(e) =>
+                                        setPersonal({ ...personal, country: e.target.value })
+                                    }
+                                >
+                                    <option value="" disabled>
+                                        Select country
+                                    </option>
+                                    {COUNTRIES.map((country) => (
+                                        <option key={country} value={country}>
+                                            {country}
                                         </option>
-                                        {COUNTRIES.map((country) => (
-                                            <option key={country} value={country}>
-                                                {country}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
+                                    ))}
+                                </select>
 
-                                <div>
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Occupation
-                                    </label>
-                                    <input
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={personal.occupation}
-                                        onChange={(e) =>
-                                            setPersonal({ ...personal, occupation: e.target.value })
-                                        }
-                                    />
-                                </div>
+                                <input
+                                    placeholder="Occupation"
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={personal.occupation}
+                                    onChange={(e) =>
+                                        setPersonal({ ...personal, occupation: e.target.value })
+                                    }
+                                />
 
-                                <div className="md:col-span-2">
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Employer (Optional)
-                                    </label>
-                                    <input
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={personal.employer}
-                                        onChange={(e) =>
-                                            setPersonal({ ...personal, employer: e.target.value })
-                                        }
-                                    />
-                                </div>
+                                <input
+                                    placeholder="Employer (Optional)"
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold md:col-span-2"
+                                    value={personal.employer}
+                                    onChange={(e) =>
+                                        setPersonal({ ...personal, employer: e.target.value })
+                                    }
+                                />
                             </div>
                         </div>
                     )}
@@ -420,52 +435,31 @@ export default function OnboardingKycPage() {
                                 Step 4 — Government Identification
                             </h2>
 
-                            <p className="text-sm text-neutral-400">
-                                Upload clear, valid identification documents for verification.
-                            </p>
-
                             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                <div>
-                                    <label className="mb-2 block text-sm font-medium text-neutral-300">
-                                        Government ID (Front)
-                                    </label>
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        required
-                                        onChange={(e) => handleFileChange(e, "frontId")}
-                                        className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
-                                    />
-                                </div>
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    required
+                                    onChange={(e) => handleFileChange(e, "frontId")}
+                                    className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
+                                />
 
-                                <div>
-                                    <label className="mb-2 block text-sm font-medium text-neutral-300">
-                                        Government ID (Back)
-                                    </label>
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        required
-                                        onChange={(e) => handleFileChange(e, "backId")}
-                                        className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
-                                    />
-                                </div>
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    required
+                                    onChange={(e) => handleFileChange(e, "backId")}
+                                    className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
+                                />
 
-                                <div className="md:col-span-2">
-                                    <label className="mb-2 block text-sm font-medium text-neutral-300">
-                                        Selfie Holding ID
-                                    </label>
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        required
-                                        onChange={(e) => handleFileChange(e, "selfie")}
-                                        className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20"
-                                    />
-                                </div>
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    required
+                                    onChange={(e) => handleFileChange(e, "selfie")}
+                                    className="w-full text-sm text-neutral-400 file:mr-4 file:rounded file:border-0 file:bg-qt-gold/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-qt-gold hover:file:bg-qt-gold/20 md:col-span-2"
+                                />
                             </div>
-
-
                         </div>
                     )}
 
@@ -474,11 +468,6 @@ export default function OnboardingKycPage() {
                             <h2 className="text-xl font-semibold text-qt-gold">
                                 Step 5 — Proof of Address
                             </h2>
-
-                            <p className="text-sm text-neutral-400">
-                                Upload a utility bill, bank statement, or approved address document issued
-                                within the last 3 months.
-                            </p>
 
                             <input
                                 type="file"
@@ -497,114 +486,92 @@ export default function OnboardingKycPage() {
                             </h2>
 
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                <div>
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Investment Objective
-                                    </label>
-                                    <select
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={investor.investmentObjective}
-                                        onChange={(e) =>
-                                            setInvestor({
-                                                ...investor,
-                                                investmentObjective: e.target.value as InvestorProfile["investmentObjective"],
-                                            })
-                                        }
-                                    >
-                                        <option value="" disabled>Select</option>
-                                        <option value="capital_preservation">Capital Preservation</option>
-                                        <option value="balanced_growth">Balanced Growth</option>
-                                        <option value="growth">Growth</option>
-                                    </select>
-                                </div>
+                                <select
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={investor.investmentObjective}
+                                    onChange={(e) =>
+                                        setInvestor({
+                                            ...investor,
+                                            investmentObjective:
+                                                e.target.value as InvestorProfile["investmentObjective"],
+                                        })
+                                    }
+                                >
+                                    <option value="" disabled>Select Investment Objective</option>
+                                    <option value="capital_preservation">Capital Preservation</option>
+                                    <option value="balanced_growth">Balanced Growth</option>
+                                    <option value="growth">Growth</option>
+                                </select>
 
-                                <div>
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Investment Experience
-                                    </label>
-                                    <select
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={investor.investmentExperience}
-                                        onChange={(e) =>
-                                            setInvestor({
-                                                ...investor,
-                                                investmentExperience: e.target.value as InvestorProfile["investmentExperience"],
-                                            })
-                                        }
-                                    >
-                                        <option value="" disabled>Select</option>
-                                        <option value="beginner">Beginner</option>
-                                        <option value="intermediate">Intermediate</option>
-                                        <option value="experienced">Experienced</option>
-                                    </select>
-                                </div>
+                                <select
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={investor.investmentExperience}
+                                    onChange={(e) =>
+                                        setInvestor({
+                                            ...investor,
+                                            investmentExperience:
+                                                e.target.value as InvestorProfile["investmentExperience"],
+                                        })
+                                    }
+                                >
+                                    <option value="" disabled>Select Experience</option>
+                                    <option value="beginner">Beginner</option>
+                                    <option value="intermediate">Intermediate</option>
+                                    <option value="experienced">Experienced</option>
+                                </select>
 
-                                <div>
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Investment Range
-                                    </label>
-                                    <select
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={investor.investmentRange}
-                                        onChange={(e) =>
-                                            setInvestor({ ...investor, investmentRange: e.target.value })
-                                        }
-                                    >
-                                        <option value="" disabled>Select</option>
-                                        <option value="0-5000">$0 – $5,000</option>
-                                        <option value="5000-25000">$5,000 – $25,000</option>
-                                        <option value="25000-100000">$25,000 – $100,000</option>
-                                        <option value="100000+">$100,000+</option>
-                                    </select>
-                                </div>
+                                <select
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={investor.investmentRange}
+                                    onChange={(e) =>
+                                        setInvestor({ ...investor, investmentRange: e.target.value })
+                                    }
+                                >
+                                    <option value="" disabled>Select Investment Range</option>
+                                    <option value="0-5000">$0 – $5,000</option>
+                                    <option value="5000-25000">$5,000 – $25,000</option>
+                                    <option value="25000-100000">$25,000 – $100,000</option>
+                                    <option value="100000+">$100,000+</option>
+                                </select>
 
-                                <div>
-                                    <label className="block text-xs font-bold tracking-widest text-neutral-400 uppercase mb-2">
-                                        Investment Timeframe
-                                    </label>
+                                <select
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={investor.liquidityNeeds}
+                                    onChange={(e) =>
+                                        setInvestor({
+                                            ...investor,
+                                            liquidityNeeds:
+                                                e.target.value as InvestorProfile["liquidityNeeds"],
+                                        })
+                                    }
+                                >
+                                    <option value="" disabled>Select Timeframe</option>
+                                    <option value="short_term">Short-term (2–6 months)</option>
+                                    <option value="medium_term">Medium-term (6–12 months)</option>
+                                    <option value="long_term">Long-term (2+ years)</option>
+                                </select>
 
-                                    <select
-                                        required
-                                        className="w-full h-12 px-4 rounded-sm border border-white/5 bg-qt-matte outline-none focus:border-qt-gold"
-                                        value={investor.liquidityNeeds}
-                                        onChange={(e) =>
-                                            setInvestor({
-                                                ...investor,
-                                                liquidityNeeds: e.target.value as InvestorProfile["liquidityNeeds"],
-                                            })
-                                        }
-                                    >
-                                        <option value="" disabled>Select timeframe</option>
-                                        <option value="short_term">Short-term (2–6 months)</option>
-                                        <option value="medium_term">Medium-term (6–12 years)</option>
-                                        <option value="long_term">Long-term (2+ years)</option>
-                                    </select>
-                                </div>
-
-                                <div className="md:col-span-2">
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Risk Tolerance
-                                    </label>
-                                    <select
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={investor.riskTolerance}
-                                        onChange={(e) =>
-                                            setInvestor({
-                                                ...investor,
-                                                riskTolerance: e.target.value as InvestorProfile["riskTolerance"],
-                                            })
-                                        }
-                                    >
-                                        <option value="" disabled>Select</option>
-                                        <option value="low">Low</option>
-                                        <option value="moderate">Moderate</option>
-                                        <option value="high">High</option>
-                                    </select>
-                                </div>
+                                <select
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold md:col-span-2"
+                                    value={investor.riskTolerance}
+                                    onChange={(e) =>
+                                        setInvestor({
+                                            ...investor,
+                                            riskTolerance:
+                                                e.target.value as InvestorProfile["riskTolerance"],
+                                        })
+                                    }
+                                >
+                                    <option value="" disabled>Select Risk Tolerance</option>
+                                    <option value="low">Low</option>
+                                    <option value="moderate">Moderate</option>
+                                    <option value="high">High</option>
+                                </select>
                             </div>
                         </div>
                     )}
@@ -615,83 +582,66 @@ export default function OnboardingKycPage() {
                                 Step 7 — Compliance Declarations
                             </h2>
 
-                            <div className="space-y-4">
-                                <div>
-                                    <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                        Source of Funds
-                                    </label>
-                                    <input
-                                        required
-                                        className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                        value={compliance.sourceOfFunds}
-                                        onChange={(e) =>
-                                            setCompliance({ ...compliance, sourceOfFunds: e.target.value })
-                                        }
-                                    />
-                                </div>
+                            <input
+                                required
+                                placeholder="Source of Funds"
+                                className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                value={compliance.sourceOfFunds}
+                                onChange={(e) =>
+                                    setCompliance({ ...compliance, sourceOfFunds: e.target.value })
+                                }
+                            />
 
-                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                    <div>
-                                        <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                            Politically Exposed Person (PEP)
-                                        </label>
-                                        <select
-                                            required
-                                            className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                            value={compliance.pepStatus}
-                                            onChange={(e) =>
-                                                setCompliance({
-                                                    ...compliance,
-                                                    pepStatus: e.target.value as Compliance["pepStatus"],
-                                                })
-                                            }
-                                        >
-                                            <option value="" disabled>Select</option>
-                                            <option value="no">No</option>
-                                            <option value="yes">Yes</option>
-                                        </select>
-                                    </div>
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <select
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={compliance.pepStatus}
+                                    onChange={(e) =>
+                                        setCompliance({
+                                            ...compliance,
+                                            pepStatus: e.target.value as Compliance["pepStatus"],
+                                        })
+                                    }
+                                >
+                                    <option value="" disabled>PEP Status</option>
+                                    <option value="no">No</option>
+                                    <option value="yes">Yes</option>
+                                </select>
 
-                                    <div>
-                                        <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-neutral-400">
-                                            HAVE YOU EVER BEEN INVOLVED IN ANY ILLEgal activity ?
-                                        </label>
-                                        <select
-                                            required
-                                            className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
-                                            value={compliance.illegalActivity}
-                                            onChange={(e) =>
-                                                setCompliance({
-                                                    ...compliance,
-                                                    illegalActivity: e.target.value as Compliance["illegalActivity"],
-                                                })
-                                            }
-                                        >
-                                            <option value="" disabled>Select</option>
-                                            <option value="no">Yes</option>
-                                            <option value="yes">No</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <label className="flex items-start gap-3 text-sm text-neutral-300">
-                                    <input
-                                        type="checkbox"
-                                        checked={compliance.riskDisclosureAccepted}
-                                        onChange={(e) =>
-                                            setCompliance({
-                                                ...compliance,
-                                                riskDisclosureAccepted: e.target.checked,
-                                            })
-                                        }
-                                        className="mt-1"
-                                    />
-                                    <span>
-                                        I understand that all investments carry risk, and that suitability and compliance reviews are required
-                                        before account approval.
-                                    </span>
-                                </label>
+                                <select
+                                    required
+                                    className="h-12 w-full rounded-sm border border-white/5 bg-qt-matte px-4 outline-none focus:border-qt-gold"
+                                    value={compliance.illegalActivity}
+                                    onChange={(e) =>
+                                        setCompliance({
+                                            ...compliance,
+                                            illegalActivity: e.target.value as Compliance["illegalActivity"],
+                                        })
+                                    }
+                                >
+                                    <option value="" disabled>Illegal Activity Declaration</option>
+                                    <option value="no">No</option>
+                                    <option value="yes">Yes</option>
+                                </select>
                             </div>
+
+                            <label className="flex items-start gap-3 text-sm text-neutral-300">
+                                <input
+                                    type="checkbox"
+                                    checked={compliance.riskDisclosureAccepted}
+                                    onChange={(e) =>
+                                        setCompliance({
+                                            ...compliance,
+                                            riskDisclosureAccepted: e.target.checked,
+                                        })
+                                    }
+                                    className="mt-1"
+                                />
+                                <span>
+                                    I understand that all investments carry risk, and that suitability and compliance reviews are required before account approval.
+                                </span>
+                            </label>
                         </div>
                     )}
 
@@ -702,55 +652,21 @@ export default function OnboardingKycPage() {
                             </h2>
 
                             <div className="space-y-4 rounded-lg border border-white/10 bg-white/5 p-6">
-                                <div>
-                                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
-                                        Identity Verification
-                                    </p>
-                                    <p className="text-sm text-neutral-300">
-                                        {personal.dateOfBirth} · {personal.city}, {personal.country}
-                                    </p>
-                                    <p className="text-sm text-neutral-400">
-                                        {personal.residentialAddress}
-                                    </p>
-                                    <p className="text-sm text-neutral-400">
-                                        {personal.occupation}
-                                        {personal.employer ? ` · ${personal.employer}` : ""}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
-                                        Investor Suitability
-                                    </p>
-                                    <p className="text-sm text-neutral-300">
-                                        {formatChoice(investor.investmentObjective)} · {formatChoice(investor.investmentExperience)} · {investor.investmentRange}
-                                    </p>
-                                    <p className="text-sm text-neutral-400">
-                                        {formatChoice(investor.liquidityNeeds)} · {formatChoice(investor.riskTolerance)}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
-                                        Documents
-                                    </p>
-                                    <p className="text-sm text-neutral-400">
-                                        {files.frontId ? "ID Front ✓" : "ID Front ✕"} ·{" "}
-                                        {files.backId ? "ID Back ✓" : "ID Back ✕"} ·{" "}
-                                        {files.selfie ? "Selfie ✓" : "Selfie ✕"} ·{" "}
-                                        {files.proofOfAddress ? "Proof of Address ✓" : "Proof of Address ✕"}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
-                                        Compliance
-                                    </p>
-                                    <p className="text-sm text-neutral-400">
-                                        Source of funds provided · PEP: {formatChoice(compliance.pepStatus)} ·
-                                        Activity declaration completed
-                                    </p>
-                                </div>
+                                <p className="text-sm text-neutral-300">
+                                    {personal.dateOfBirth} · {personal.city}, {personal.country}
+                                </p>
+                                <p className="text-sm text-neutral-400">
+                                    {personal.residentialAddress}
+                                </p>
+                                <p className="text-sm text-neutral-400">
+                                    {formatChoice(investor.investmentObjective)} · {formatChoice(investor.investmentExperience)} · {investor.investmentRange}
+                                </p>
+                                <p className="text-sm text-neutral-400">
+                                    {files.frontId ? "ID Front ✓" : "ID Front ✕"} ·{" "}
+                                    {files.backId ? "ID Back ✓" : "ID Back ✕"} ·{" "}
+                                    {files.selfie ? "Selfie ✓" : "Selfie ✕"} ·{" "}
+                                    {files.proofOfAddress ? "Proof of Address ✓" : "Proof of Address ✕"}
+                                </p>
                             </div>
 
                             <button
@@ -758,7 +674,7 @@ export default function OnboardingKycPage() {
                                 disabled={isSubmitting}
                                 className="btn-primary w-full"
                             >
-                                {isSubmitting ? "Submitting..." : "Submit for Verification"}
+                                {isSubmitting ? "Uploading documents..." : "Submit for Verification"}
                             </button>
                         </div>
                     )}
