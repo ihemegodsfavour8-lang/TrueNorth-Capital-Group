@@ -69,7 +69,6 @@ const COUNTRIES = [
     "Netherlands",
     "Switzerland",
     "United Arab Emirates",
-    "Nigeria",
     "South Africa",
     "India",
     "Singapore",
